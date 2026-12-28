@@ -119,6 +119,17 @@ Future<void> setKanbanSelectedProjects(
       .getOrThrow();
 }
 
+Future<void> createKanbanStatus(
+  WidgetRef ref,
+  String name, {
+  String? projectId,
+}) async {
+  (await ref
+          .read(kanbanRepositoryProvider)
+          .createStatus(name, projectId: projectId))
+      .getOrThrow();
+}
+
 Future<void> startKanbanFocus(WidgetRef ref, KanbanCard card) async {
   (await ref
           .read(focusRepositoryProvider)

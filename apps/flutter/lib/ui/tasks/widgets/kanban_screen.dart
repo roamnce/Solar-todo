@@ -18,7 +18,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/semantics.dart';
 
 import 'package:pomodoist/ui/core/localization/app_l10n.dart';
-import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/routing/task_detail_navigation.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/core/localization/formatters.dart';
@@ -382,11 +381,7 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
     final normalized = name?.trim() ?? '';
     if (normalized.isEmpty || !mounted) return;
     try {
-      (await ref.read(kanbanRepositoryProvider).createStatus(
-            normalized,
-            projectId: widget.projectId,
-          ))
-          .getOrThrow();
+      await createKanbanStatus(ref, normalized, projectId: widget.projectId);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
