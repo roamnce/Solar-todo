@@ -57,6 +57,16 @@ jobs:
           sudo apt-get install --yes --no-install-recommends \
             clang libc++-dev libc++abi-dev libdrm-dev libegl1-mesa-dev \
             libgl1-mesa-dev libgbm-dev zlib1g-dev
+      - name: Free runner disk space for the Android build
+        run: |
+          sudo rm -rf /usr/local/lib/android/sdk/ndk \
+            /usr/local/lib/android/sdk/cmake \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/share/dotnet \
+            /opt/ghc
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          df -h /
       - name: Link Flutter build output into build/
         run: make flutter-build-link
       - name: Resolve locked Flutter dependencies
