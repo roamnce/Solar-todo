@@ -51,6 +51,12 @@ jobs:
         with:
           flutter-version-file: .fvmrc
           cache: true
+      - name: Install Linux native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            clang libc++-dev libc++abi-dev libdrm-dev libegl1-mesa-dev \
+            libgl1-mesa-dev libgbm-dev zlib1g-dev
       - name: Link Flutter build output into build/
         run: make flutter-build-link
       - name: Resolve locked Flutter dependencies
