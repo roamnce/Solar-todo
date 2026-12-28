@@ -78,8 +78,20 @@ class AndroidFocusTimerController {
         paused: interval.status == 'paused',
         remainingSeconds: remainingSeconds,
         cycle: interval.sequenceNumber,
+        overlayEnabled: _overlayEnabled,
       ),
     );
+  }
+
+  bool _overlayEnabled = false;
+
+  Future<bool> canDrawOverlays() => _bridge.canDrawOverlays();
+
+  Future<void> openOverlaySettings() => _bridge.openOverlaySettings();
+
+  Future<void> setOverlayEnabled(bool enabled) async {
+    _overlayEnabled = enabled && await canDrawOverlays();
+    await sync();
   }
 
   Future<void> _initialize() => _bridge.initialize(_handleAction);

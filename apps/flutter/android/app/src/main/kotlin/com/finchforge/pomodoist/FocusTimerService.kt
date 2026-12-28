@@ -9,18 +9,26 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import org.json.JSONObject
 
 class FocusTimerService : Service() {
     private var snapshot: Snapshot? = null
+    private lateinit var overlay: FocusOverlay
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        overlay = FocusOverlay(this) { action ->
+            recordPendingAction(action)
+            launchApp()
+        }
         snapshot = readSnapshot()
+        snapshot?.let { renderOverlay(it) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -30,18 +38,49 @@ class FocusTimerService : Service() {
                 snapshot = Snapshot.from(intent)
                 saveSnapshot(snapshot!!)
                 sticky = startForegroundSafely(snapshot!!)
+                renderOverlay(snapshot!!)
             }
             ACTION_PAUSE, ACTION_RESUME, ACTION_STOP, ACTION_OPEN -> {
                 recordPendingAction(intent.action!!.removePrefix(ACTION_PREFIX).lowercase())
                 snapshot?.let { sticky = startForegroundSafely(it) }
+                snapshot?.let { renderOverlay(it) }
                 launchApp()
             }
-            else -> snapshot?.let { sticky = startForegroundSafely(it) }
+            else -> snapshot?.let {
+                sticky = startForegroundSafely(it)
+                renderOverlay(it)
+            }
         }
         return if (sticky) START_STICKY else START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        if (::overlay.isInitialized) overlay.dispose()
+        super.onDestroy()
+    }
+
+    private fun renderOverlay(value: Snapshot) {
+        if (!value.overlayEnabled || !Settings.canDrawOverlays(this)) {
+            overlay.hide()
+            return
+        }
+        val power = getSystemService(PowerManager::class.java)
+        if (power != null && !power.isInteractive) {
+            overlay.hide()
+            return
+        }
+        overlay.show(
+            FocusOverlay.State(
+                taskTitle = value.taskTitle,
+                phase = value.phase,
+                targetEndAt = value.targetEndAt,
+                paused = value.paused,
+                remainingSeconds = value.remainingSeconds,
+            ),
+        )
+    }
 
     private fun startForegroundSafely(value: Snapshot): Boolean {
         return try {
@@ -196,6 +235,7 @@ class FocusTimerService : Service() {
                 .putExtra("paused", values["paused"] as? Boolean ?: false)
                 .putExtra("remainingSeconds", (values["remainingSeconds"] as? Number)?.toInt() ?: 0)
                 .putExtra("cycle", (values["cycle"] as? Number)?.toInt() ?: 0)
+                .putExtra("overlayEnabled", values["overlayEnabled"] as? Boolean ?: false)
             ContextCompat.startForegroundService(context, intent)
         }
 
@@ -228,6 +268,7 @@ class FocusTimerService : Service() {
         val paused: Boolean,
         val remainingSeconds: Int,
         val cycle: Int,
+        val overlayEnabled: Boolean,
     ) {
         fun toJson() = JSONObject().apply {
             put("runId", runId)
@@ -238,6 +279,7 @@ class FocusTimerService : Service() {
             put("paused", paused)
             put("remainingSeconds", remainingSeconds)
             put("cycle", cycle)
+            put("overlayEnabled", overlayEnabled)
         }
 
         companion object {
@@ -250,6 +292,7 @@ class FocusTimerService : Service() {
                 paused = intent.getBooleanExtra("paused", false),
                 remainingSeconds = intent.getIntExtra("remainingSeconds", 0),
                 cycle = intent.getIntExtra("cycle", 0),
+                overlayEnabled = intent.getBooleanExtra("overlayEnabled", false),
             )
 
             fun from(json: JSONObject) = Snapshot(
@@ -263,6 +306,7 @@ class FocusTimerService : Service() {
                 paused = json.optBoolean("paused", false),
                 remainingSeconds = json.optInt("remainingSeconds", 0),
                 cycle = json.optInt("cycle", 0),
+                overlayEnabled = json.optBoolean("overlayEnabled", false),
             )
         }
     }

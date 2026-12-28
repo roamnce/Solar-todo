@@ -90,4 +90,24 @@ void main() {
       'overlayEnabled': false,
     });
   });
+
+  test('reads overlay capability and opens overlay settings', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return call.method == 'canDrawOverlays' ? true : null;
+    });
+    final bridge = AndroidFocusTimerBridge(channel: channel);
+    await bridge.initialize((_) async {});
+
+    expect(await bridge.canDrawOverlays(), isTrue);
+    await bridge.openOverlaySettings();
+    bridge.dispose();
+
+    expect(calls.map((call) => call.method), [
+      'consumePendingAction',
+      'canDrawOverlays',
+      'openOverlaySettings',
+    ]);
+  });
 }

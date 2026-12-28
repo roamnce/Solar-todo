@@ -83,6 +83,22 @@ class AndroidFocusTimerBridge {
     }
   }
 
+  Future<bool> canDrawOverlays() async {
+    if (!_initialized) return false;
+    try {
+      return await _channel.invokeMethod<bool>('canDrawOverlays') ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  Future<void> openOverlaySettings() async {
+    if (!_initialized) return;
+    await _channel.invokeMethod<void>('openOverlaySettings');
+  }
+
   void dispose() {
     if (!_initialized) return;
     _channel.setMethodCallHandler(null);

@@ -56,6 +56,24 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                 }
+                "canDrawOverlays" -> result.success(Settings.canDrawOverlays(this))
+                "openOverlaySettings" -> {
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:$packageName"),
+                            ),
+                        )
+                        result.success(null)
+                    } catch (_: ActivityNotFoundException) {
+                        result.error(
+                            "overlay_settings_unavailable",
+                            "Unable to open overlay settings.",
+                            null,
+                        )
+                    }
+                }
                 else -> result.notImplemented()
             }
         }
