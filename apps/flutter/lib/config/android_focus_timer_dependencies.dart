@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pomodoist/config/focus_dependencies.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/data/services/platform/android_focus_timer_bridge.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
