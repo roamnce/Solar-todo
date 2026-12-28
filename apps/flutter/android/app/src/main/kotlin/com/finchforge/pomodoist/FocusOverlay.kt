@@ -304,19 +304,19 @@ internal class FocusOverlay(
         fun actionAt(x: Float, y: Float): String? {
             val next = state ?: return null
             if (style == "capsule") {
-                val stop = width - dp(21)
-                val pause = width - dp(52)
-                if (distance(x, y, pause, height / 2f) <= dp(15)) {
+                val stop = width.toFloat() - dp(21f)
+                val pause = width.toFloat() - dp(52f)
+                if (distance(x, y, pause, height / 2f) <= dp(15f)) {
                     return if (next.paused) "resume" else "pause"
                 }
-                if (distance(x, y, stop, height / 2f) <= dp(15)) return "stop"
+                if (distance(x, y, stop, height / 2f) <= dp(15f)) return "stop"
                 return null
             }
-            val controlY = height - dp(19)
-            if (distance(x, y, width / 2f - dp(12), controlY) <= dp(14)) {
+            val controlY = height.toFloat() - dp(19f)
+            if (distance(x, y, width / 2f - dp(12f), controlY) <= dp(14f)) {
                 return if (next.paused) "resume" else "pause"
             }
-            if (distance(x, y, width / 2f + dp(12), controlY) <= dp(14)) return "stop"
+            if (distance(x, y, width / 2f + dp(12f), controlY) <= dp(14f)) return "stop"
             return null
         }
 
@@ -338,7 +338,7 @@ internal class FocusOverlay(
             val centerX = dp(22).toFloat()
             val centerY = height / 2f
             drawRing(canvas, centerX, centerY, dp(10).toFloat(), dp(2.7f), color, progress(next))
-            drawText(canvas, timeText(next), dp(65).toFloat(), centerY + dp(6), sp(16), ink, true)
+            drawText(canvas, timeText(next), dp(65).toFloat(), centerY + dp(6f), sp(16), ink, true)
             strokePaint.color = border
             strokePaint.strokeWidth = dp(1).toFloat()
             canvas.drawLine(dp(98).toFloat(), dp(13).toFloat(), dp(98).toFloat(), dp(31).toFloat(), strokePaint)
@@ -352,7 +352,7 @@ internal class FocusOverlay(
             val color = stateColor(next)
             drawRadialTicks(canvas, center)
             drawRing(canvas, center, center, dp(41.5f), dp(3.2f), color, progress(next))
-            drawText(canvas, timeText(next), center, dp(45), sp(20), ink, true)
+            drawText(canvas, timeText(next), center, dp(45f), sp(20), ink, true)
             val buttonY = height - dp(19).toFloat()
             drawButton(canvas, center - dp(12).toFloat(), buttonY, next.paused, color, false)
             drawButton(canvas, center + dp(12).toFloat(), buttonY, false, danger, true)
@@ -372,7 +372,7 @@ internal class FocusOverlay(
             canvas.drawLine(trackX, fillTop, trackX, bottom, strokePaint)
             strokePaint.strokeCap = Paint.Cap.BUTT
             val minutes = max(1, ceil(remaining(next) / 60f).toInt())
-            drawText(canvas, "${minutes}m", trackX, dp(65), sp(10.5f), ink, true)
+            drawText(canvas, "${minutes}m", trackX, dp(65f), sp(10.5f), ink, true)
         }
 
         private fun drawSurface(canvas: Canvas, radius: Float) {
