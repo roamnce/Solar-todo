@@ -16,10 +16,16 @@ final androidFocusTimerProvider = Provider<AndroidFocusTimerController>((ref) {
 final androidFocusTimerRuntimeProvider = Provider<void>((ref) {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
   final controller = ref.watch(androidFocusTimerProvider);
-  ref.listen(activeFocusRunProvider, (_, _) => unawaited(controller.sync()),
-      fireImmediately: true);
-  ref.listen(activeFocusIntervalProvider, (_, _) => unawaited(controller.sync()),
-      fireImmediately: true);
+  ref.listen(
+    activeFocusRunProvider,
+    (_, _) => unawaited(controller.sync()),
+    fireImmediately: true,
+  );
+  ref.listen(
+    activeFocusIntervalProvider,
+    (_, _) => unawaited(controller.sync()),
+    fireImmediately: true,
+  );
 });
 
 class AndroidFocusTimerController {

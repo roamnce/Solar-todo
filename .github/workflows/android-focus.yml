@@ -58,7 +58,10 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Test Android platform contracts
         working-directory: apps/flutter
-        run: flutter test test/android_platform_test.dart
+        run: >-
+          flutter test
+          test/android_platform_test.dart
+          test/android_focus_timer_bridge_test.dart
       - name: Compile the Android Focus host and bridge
         working-directory: apps/flutter
         env:
