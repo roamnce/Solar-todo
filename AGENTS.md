@@ -29,6 +29,14 @@ design-system changes; do not create competing per-screen style guides.
   `android-focus.yml` runs the Android platform contract test and a development
   debug APK build when Android or Focus sources change. Both workflows resolve
   dependencies in the cloud from the lockfile.
+- Do not run local `flutter pub get`, `flutter analyze`, `flutter test`, or
+  Flutter/Android builds by default. They can download large dependencies and
+  consume local disk space. Use GitHub Actions for verification and builds.
+  Run a local Flutter command only when the user explicitly requests it or the
+  required SDK and dependencies are already available without a new download.
+- After every push that changes source or workflows, inspect the GitHub Actions
+  run with GitHub CLI. Read the failed step log before changing code. Treat
+  passed Android Focus CI and full Validate as separate signals.
 - Keep Git LFS complete for `apps/flutter/assets/pomo/model/pomo.glb.gz`. Never
   enable `lfs.allowincompletepush` to bypass a missing object. Verify with
   `git lfs fsck` before pushing.
