@@ -338,7 +338,7 @@ internal class FocusOverlay(
             val centerX = dp(22).toFloat()
             val centerY = height / 2f
             drawRing(canvas, centerX, centerY, dp(10).toFloat(), dp(2.7f), color, progress(next))
-            drawText(canvas, timeText(next), dp(65).toFloat(), centerY + dp(6f), sp(16), ink, true)
+            drawText(canvas, timeText(next), dp(65).toFloat(), centerY + dp(6f), sp(16f), ink, true)
             strokePaint.color = border
             strokePaint.strokeWidth = dp(1).toFloat()
             canvas.drawLine(dp(98).toFloat(), dp(13).toFloat(), dp(98).toFloat(), dp(31).toFloat(), strokePaint)
@@ -352,7 +352,7 @@ internal class FocusOverlay(
             val color = stateColor(next)
             drawRadialTicks(canvas, center)
             drawRing(canvas, center, center, dp(41.5f), dp(3.2f), color, progress(next))
-            drawText(canvas, timeText(next), center, dp(45f), sp(20), ink, true)
+            drawText(canvas, timeText(next), center, dp(45f), sp(20f), ink, true)
             val buttonY = height - dp(19).toFloat()
             drawButton(canvas, center - dp(12).toFloat(), buttonY, next.paused, color, false)
             drawButton(canvas, center + dp(12).toFloat(), buttonY, false, danger, true)
