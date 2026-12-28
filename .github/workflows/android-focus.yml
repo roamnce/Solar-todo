@@ -95,4 +95,4 @@ jobs:
           name: pomodoist-android-development-debug
           path: build/flutter/app/outputs/flutter-apk/app-development-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1

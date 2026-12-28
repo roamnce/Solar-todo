@@ -35,3 +35,27 @@ design-system changes; do not create competing per-screen style guides.
 - The Android Focus source map is maintained at
   `docs/android-focus-source-map.md`. The current Android foreground service
   implementation is intentionally independent of the Lumen reference.
+
+## GitHub Actions quota and storage rules
+
+- Keep the personal repository private unless the user intentionally chooses to
+  publish the source. Public repositories make standard runner minutes free,
+  but they do not remove the finite disk space of each hosted runner.
+- Treat exact GitHub quota numbers as changeable. Check the current GitHub plan
+  and Actions billing documentation before relying on a number from an article.
+- Use standard Ubuntu runners for ordinary validation. Avoid macOS runners and
+  larger runners unless the platform itself is being validated.
+- Keep `concurrency.cancel-in-progress` enabled for fast-changing validation
+  workflows so stale runs do not consume another full build.
+- Scope dependency caches to lockfiles. Do not cache `build/`, APKs, full
+  downloaded SDKs, or other generated output as a general-purpose cache.
+- CI-only artifacts should use the shortest useful `retention-days`. The
+  Android Focus debug APK is for short personal testing and uses one day.
+  Artifact deletion does not recover storage time already consumed in the
+  billing period.
+- Clean runner disk space before large Android builds. A hosted runner's
+  temporary disk can fill even when repository storage and Actions minutes are
+  available.
+- Do not add scheduled artifact deletion unless retention settings are
+  insufficient. GitHub retention already deletes expired artifacts, and extra
+  cleanup jobs consume Actions minutes themselves.
