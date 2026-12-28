@@ -1,0 +1,680 @@
+{
+  "browser_focus_description": {
+    "message": "Pomodoistデスクトップアプリの集中セッション中に、気が散るWebサイトをブロックします。"
+  },
+  "open_app": {
+    "message": "アプリを開く ↗"
+  },
+  "your_tasks_one_click_away": {
+    "message": "タスクにワンクリックでアクセス。"
+  },
+  "sign_in_with_your_existing_pomodoist_account": {
+    "message": "お使いのPomodoistアカウントでログインしてください。"
+  },
+  "email": {
+    "message": "メールアドレス"
+  },
+  "password": {
+    "message": "パスワード"
+  },
+  "sign_in": {
+    "message": "ログイン"
+  },
+  "google": {
+    "message": "Google"
+  },
+  "apple": {
+    "message": "Apple"
+  },
+  "use_the_web_app_to_create_an_account_or_reset_your_password_a_verification_window_may_open_when_signing_in": {
+    "message": "アカウントの作成やパスワードのリセットにはWebアプリをご利用ください。ログイン時に認証ウィンドウが開く場合があります。"
+  },
+  "discard_unsynced_changes_and_sign_out": {
+    "message": "未同期の変更を破棄してログアウト"
+  },
+  "today": {
+    "message": "今日"
+  },
+  "upcoming": {
+    "message": "今後の予定"
+  },
+  "inbox": {
+    "message": "受信トレイ"
+  },
+  "done": {
+    "message": "完了済み"
+  },
+  "add": {
+    "message": "追加"
+  },
+  "add_current_tab": {
+    "message": "現在のタブを追加"
+  },
+  "refresh": {
+    "message": "更新"
+  },
+  "no_tasks_here": {
+    "message": "タスクはありません。"
+  },
+  "edit_task": {
+    "message": "タスクを編集"
+  },
+  "title": {
+    "message": "タイトル"
+  },
+  "description": {
+    "message": "説明"
+  },
+  "date": {
+    "message": "日付"
+  },
+  "time": {
+    "message": "時刻"
+  },
+  "duration_minutes": {
+    "message": "時間（分）"
+  },
+  "priority": {
+    "message": "優先度"
+  },
+  "normal": {
+    "message": "通常"
+  },
+  "medium": {
+    "message": "中"
+  },
+  "high": {
+    "message": "高"
+  },
+  "urgent": {
+    "message": "緊急"
+  },
+  "existing_recurrence_is_preserved_manage_recurrence_rules_in_the_full_app": {
+    "message": "既存の繰り返しは維持されます。繰り返しルールはフルアプリで管理してください。"
+  },
+  "no_date": {
+    "message": "日付なし"
+  },
+  "cancel": {
+    "message": "キャンセル"
+  },
+  "save": {
+    "message": "保存"
+  },
+  "loading": {
+    "message": "読み込み中…"
+  },
+  "sign_out": {
+    "message": "ログアウト"
+  },
+  "opening_your_tasks": {
+    "message": "タスクを開いています…"
+  },
+  "task_lists": {
+    "message": "タスクリスト"
+  },
+  "new_task_title": {
+    "message": "新しいタスクのタイトル"
+  },
+  "add_a_task": {
+    "message": "タスクを追加…"
+  },
+  "tasks": {
+    "message": "タスク"
+  },
+  "session_expired_sign_in_again": {
+    "message": "セッションの有効期限が切れました。再度ログインしてください。"
+  },
+  "the_account_is_not_permitted_to_perform_this_action": {
+    "message": "このアカウントには操作の権限がありません。"
+  },
+  "too_many_requests_wait_briefly_and_retry": {
+    "message": "リクエストが多すぎます。少し待ってから再試行してください。"
+  },
+  "sign_in_failed_check_your_credentials_verification_and_server_configuration": {
+    "message": "ログインに失敗しました。ログイン情報、認証、サーバー設定を確認してください。"
+  },
+  "server_request_failed_pending_changes_are_kept_retry_later": {
+    "message": "サーバーへのリクエストに失敗しました。未同期の変更は保持されています。後でもう一度お試しください。"
+  },
+  "cannot_reach_the_server_check_your_connection_and_retry": {
+    "message": "サーバーに接続できません。接続を確認して再試行してください。"
+  },
+  "invalid_server_response": {
+    "message": "サーバーの応答が無効です。"
+  },
+  "sign_in_to_your_pomodoist_account": {
+    "message": "Pomodoistアカウントにログインしてください。"
+  },
+  "account_changed_during_session_refresh": {
+    "message": "セッションの更新中にアカウントが変わりました。"
+  },
+  "session_expired_sign_in_again_to_sync_pending_changes": {
+    "message": "セッションの有効期限が切れました。未同期の変更を同期するには再度ログインしてください。"
+  },
+  "unsupported_api_call": {
+    "message": "サポートされていないAPI呼び出しです。"
+  },
+  "unsupported_sign_in_provider": {
+    "message": "サポートされていないログインプロバイダーです。"
+  },
+  "sign_in_expired_please_retry": {
+    "message": "ログインの有効期限が切れました。再試行してください。"
+  },
+  "verification_expired_please_retry": {
+    "message": "認証の有効期限が切れました。再試行してください。"
+  },
+  "the_extension_did_not_respond_reopen_it_and_retry": {
+    "message": "拡張機能が応答しませんでした。開き直して再試行してください。"
+  },
+  "offline_or_sync_needs_attention": {
+    "message": "オフライン、または同期の確認が必要です"
+  },
+  "live_sync": {
+    "message": "リアルタイム同期"
+  },
+  "synced_periodic_refresh": {
+    "message": "同期済み · 定期更新"
+  },
+  "loading_account_data": {
+    "message": "アカウント情報を読み込み中…"
+  },
+  "plan_unavailable": {
+    "message": "プランを取得できません"
+  },
+  "account_access_active": {
+    "message": "アカウントのアクセス権は有効です"
+  },
+  "account_status_has_not_been_loaded": {
+    "message": "アカウントの状態はまだ読み込まれていません。"
+  },
+  "there_are_unsynced_changes_signing_out_will_discard_them_on_this_device_continue": {
+    "message": "未同期の変更があります。ログアウトするとこのデバイスの変更は破棄されます。続行しますか？"
+  },
+  "remove_repeating_schedules_in_the_full_app": {
+    "message": "繰り返しの予定はフルアプリで解除してください。"
+  },
+  "choose_a_date_before_setting_a_time": {
+    "message": "時刻を設定する前に日付を選択してください。"
+  },
+  "invalid_calendar_date": {
+    "message": "無効な日付です。"
+  },
+  "invalid_time": {
+    "message": "無効な時刻です。"
+  },
+  "duration_must_be_between_1_and_10080_minutes": {
+    "message": "時間は1〜10080分で指定してください。"
+  },
+  "this_local_time_does_not_exist_choose_another_time": {
+    "message": "この現地時刻は存在しません。別の時刻を選択してください。"
+  },
+  "task_title_must_contain_1_2048_characters": {
+    "message": "タスクのタイトルは1〜2048文字で入力してください。"
+  },
+  "invalid_schedule": {
+    "message": "無効な予定です。"
+  },
+  "description_is_too_long": {
+    "message": "説明が長すぎます。"
+  },
+  "task_is_no_longer_available_refresh_the_list": {
+    "message": "タスクは利用できなくなりました。リストを更新してください。"
+  },
+  "invalid_task_edit": {
+    "message": "タスクの編集内容が無効です。"
+  },
+  "unsupported_task_field": {
+    "message": "サポートされていないタスク項目です。"
+  },
+  "unknown_task_action": {
+    "message": "不明なタスク操作です。"
+  },
+  "this_tab_cannot_be_saved": {
+    "message": "このタブは保存できません。"
+  },
+  "only_ordinary_http_s_pages_can_be_saved": {
+    "message": "通常のHTTP(S)ページのみ保存できます。"
+  },
+  "this_page_url_is_too_long_to_save": {
+    "message": "ページのURLが長すぎるため保存できません。"
+  },
+  "sign_in_was_cancelled": {
+    "message": "ログインがキャンセルされました。"
+  },
+  "invalid_sign_in_callback_please_retry": {
+    "message": "ログインのコールバックが無効です。再試行してください。"
+  },
+  "invalid_sign_in_response": {
+    "message": "ログインの応答が無効です。"
+  },
+  "sign_out_before_switching_accounts": {
+    "message": "アカウントを切り替える前にログアウトしてください。"
+  },
+  "enter_your_email_and_password": {
+    "message": "メールアドレスとパスワードを入力してください。"
+  },
+  "signed_out_on_this_device_server_session_revocation_could_not_be_confirmed": {
+    "message": "このデバイスではログアウトしました。サーバー側のセッション失効は確認できませんでした。"
+  },
+  "unknown_extension_command": {
+    "message": "不明な拡張機能コマンドです。"
+  },
+  "cannot_open_local_extension_storage": {
+    "message": "拡張機能のローカルストレージを開けません。"
+  },
+  "the_operation_failed_please_retry": {
+    "message": "操作に失敗しました。再試行してください。"
+  },
+  "the_server_returned_an_invalid_session": {
+    "message": "サーバーから無効なセッションが返されました。"
+  },
+  "unsynced_tasks_belong_to_another_account_sign_out_explicitly_to_discard_them_first": {
+    "message": "未同期のタスクは別のアカウントに属しています。まず明示的にログアウトして破棄してください。"
+  },
+  "unsynced_changes_remain_sync_first_or_confirm_discarding_them": {
+    "message": "未同期の変更が残っています。先に同期するか、破棄を確認してください。"
+  },
+  "account_changed_reopen_the_extension_before_editing": {
+    "message": "アカウントが変わりました。編集する前に拡張機能を開き直してください。"
+  },
+  "too_many_pending_changes_sync_before_adding_more": {
+    "message": "未同期の変更が多すぎます。追加する前に同期してください。"
+  },
+  "invalid_sync_response": {
+    "message": "同期の応答が無効です。"
+  },
+  "invalid_push_response_pending_changes_were_kept": {
+    "message": "送信の応答が無効です。未同期の変更は保持されています。"
+  },
+  "more_history_is_available_press_refresh_to_continue_syncing": {
+    "message": "さらに履歴があります。「更新」を押して同期を続けてください。"
+  },
+  "invalid_pull_response_cached_changes_were_kept": {
+    "message": "受信の応答が無効です。キャッシュ内の変更は保持されています。"
+  },
+  "server_cursor_keeps_resetting_retry_later": {
+    "message": "サーバーカーソルが繰り返しリセットされています。後でもう一度お試しください。"
+  },
+  "server_cursor_did_not_advance_retry_later": {
+    "message": "サーバーカーソルが進みませんでした。後でもう一度お試しください。"
+  },
+  "sync_failed_retry_when_online": {
+    "message": "同期に失敗しました。オンラインになったら再試行してください。"
+  },
+  "syncing": {
+    "message": "同期中…"
+  },
+  "pro": {
+    "message": "Pro"
+  },
+  "free": {
+    "message": "無料"
+  },
+  "cached": {
+    "message": "（キャッシュ）"
+  },
+  "restore": {
+    "message": "元に戻す"
+  },
+  "complete": {
+    "message": "完了にする"
+  },
+  "repeating": {
+    "message": "繰り返し"
+  },
+  "subtask": {
+    "message": "サブタスク"
+  },
+  "project": {
+    "message": "プロジェクト"
+  },
+  "pending_changes": {
+    "message": "{count}件の変更をローカルに保存済み · 同期待ち"
+  },
+  "account_checked": {
+    "message": "アカウントの状態の確認日時：{time}"
+  },
+  "extension_description": {
+    "message": "Pomodoistのタスクにすばやくアクセス：今日、今後の予定、スケジュール設定、ブラウザータブの保存。"
+  },
+  "timer": {
+    "message": "タイマー"
+  },
+  "focus": {
+    "message": "集中"
+  },
+  "break": {
+    "message": "休憩"
+  },
+  "start": {
+    "message": "開始"
+  },
+  "pause": {
+    "message": "一時停止"
+  },
+  "reset": {
+    "message": "リセット"
+  },
+  "delete": {
+    "message": "削除"
+  },
+  "delete_content": {
+    "message": "「{content}」を削除しますか？"
+  },
+  "delete_content_and_subtasks": {
+    "message": "「{content}」と {count} 件のサブタスクを削除しますか？"
+  },
+  "minutes_15": {
+    "message": "15分"
+  },
+  "minutes_5": {
+    "message": "5分"
+  },
+  "minutes_25": {
+    "message": "25分"
+  },
+  "minutes_50": {
+    "message": "50分"
+  },
+  "choose_a_timer_length": {
+    "message": "タイマーの長さを選択"
+  },
+  "time_remaining": {
+    "message": "残り時間"
+  },
+  "timer_runs_only_in_the_popup": {
+    "message": "このタイマーはポップアップ内でのみ動作し、Pomodoist の集中には保存されません。"
+  },
+  "focus_session_complete_take_a_break": {
+    "message": "集中セッションが終了しました。休憩しましょう。"
+  },
+  "break_over_ready_to_focus": {
+    "message": "休憩が終了しました。集中を始めますか？"
+  },
+  "protection_129": {
+    "message": "60秒のカウントダウン"
+  },
+  "protection_130": {
+    "message": "アカウントのクラウド"
+  },
+  "protection_131": {
+    "message": "Allow access to the desktop bridge."
+  },
+  "protection_132": {
+    "message": "Allow website access to enable protection."
+  },
+  "protection_133": {
+    "message": "常に許可"
+  },
+  "protection_134": {
+    "message": "常にブロック"
+  },
+  "protection_135": {
+    "message": "長い休憩中もブロック"
+  },
+  "protection_136": {
+    "message": "短い休憩中もブロック"
+  },
+  "protection_137": {
+    "message": "一時停止中もブロック"
+  },
+  "protection_138": {
+    "message": "ブロックするカテゴリ"
+  },
+  "protection_139": {
+    "message": "終了をキャンセル"
+  },
+  "protection_140": {
+    "message": "カテゴリ"
+  },
+  "protection_141": {
+    "message": "確認してすぐ終了"
+  },
+  "protection_142": {
+    "message": "Desktop account or app environment does not match."
+  },
+  "protection_143": {
+    "message": "Desktop app unavailable. Local protection expires at the last confirmed deadline."
+  },
+  "protection_144": {
+    "message": "デスクトップのポート"
+  },
+  "protection_145": {
+    "message": "Desktop response too large."
+  },
+  "protection_146": {
+    "message": "集中の保護"
+  },
+  "protection_147": {
+    "message": "ドメイン"
+  },
+  "protection_148": {
+    "message": "プロフィールを編集"
+  },
+  "protection_149": {
+    "message": "このブラウザの保護を緊急解除"
+  },
+  "protection_150": {
+    "message": "サイト保護とドメイン検出を有効にする"
+  },
+  "protection_151": {
+    "message": "厳格な集中を今すぐ終了しますか？"
+  },
+  "protection_152": {
+    "message": "Enter a profile name."
+  },
+  "protection_153": {
+    "message": "Enter a valid desktop port."
+  },
+  "protection_154": {
+    "message": "Enter a valid domain."
+  },
+  "protection_155": {
+    "message": "Enter the desktop pairing code."
+  },
+  "protection_156": {
+    "message": "Focus belongs to another account."
+  },
+  "protection_157": {
+    "message": "集中セッションはデスクトップと共有されます。この画面を閉じても保護は続きます。"
+  },
+  "protection_158": {
+    "message": "集中セッションの接続先"
+  },
+  "protection_159": {
+    "message": "シークレットモード許可済み"
+  },
+  "protection_160": {
+    "message": "シークレットモード未許可"
+  },
+  "protection_161": {
+    "message": "Invalid Focus command."
+  },
+  "protection_162": {
+    "message": "Invalid Focus deadline."
+  },
+  "protection_163": {
+    "message": "Invalid Focus response."
+  },
+  "protection_164": {
+    "message": "Invalid Focus server clock."
+  },
+  "protection_165": {
+    "message": "Invalid Focus session."
+  },
+  "protection_166": {
+    "message": "Invalid Focus source."
+  },
+  "protection_167": {
+    "message": "Invalid desktop protection lease."
+  },
+  "protection_168": {
+    "message": "新規プロフィール"
+  },
+  "protection_169": {
+    "message": "ブロック用プロフィールなし"
+  },
+  "protection_170": {
+    "message": "デスクトップの保護設定で一度限りのコードを取得してください。同じアカウントと環境を使用します。"
+  },
+  "protection_171": {
+    "message": "ペアリング"
+  },
+  "protection_172": {
+    "message": "オフライン集中用にデスクトップをペアリング"
+  },
+  "protection_173": {
+    "message": "Pair the desktop app first."
+  },
+  "protection_174": {
+    "message": "ペアリング済みデスクトップ"
+  },
+  "protection_175": {
+    "message": "ペアリングコード"
+  },
+  "protection_176": {
+    "message": "プロフィール名"
+  },
+  "protection_177": {
+    "message": "プロフィールの個別ルール"
+  },
+  "protection_178": {
+    "message": "プロフィールとドメイン"
+  },
+  "protection_179": {
+    "message": "保護が終了しました。準備ができたらページに戻れます。"
+  },
+  "protection_180": {
+    "message": "保護プロフィール"
+  },
+  "protection_181": {
+    "message": "このブラウザだけ保護を解除しますか？共有の集中セッションは続きます。"
+  },
+  "protection_182": {
+    "message": "このブラウザの厳格な保護を今すぐ解除しますか？"
+  },
+  "protection_183": {
+    "message": "再開"
+  },
+  "protection_184": {
+    "message": "タスクに戻る"
+  },
+  "protection_185": {
+    "message": "タスクに戻りましょう。"
+  },
+  "protection_186": {
+    "message": "ドメインを保存"
+  },
+  "protection_187": {
+    "message": "プロフィールを保存"
+  },
+  "protection_188": {
+    "message": "Sign in or pair the desktop app."
+  },
+  "protection_189": {
+    "message": "すべての端末で停止"
+  },
+  "protection_190": {
+    "message": "厳格な集中"
+  },
+  "protection_191": {
+    "message": "厳格モードの終了"
+  },
+  "protection_192": {
+    "message": "厳格モード終了までカウントダウン中です。"
+  },
+  "protection_193": {
+    "message": "Strict exit countdown is active. Keep protection enabled until it finishes."
+  },
+  "protection_194": {
+    "message": "集中する時間です"
+  },
+  "protection_195": {
+    "message": "Too many website rules. Reduce profile assignments before enabling protection."
+  },
+  "protection_196": {
+    "message": "未分類のドメインは許可されます。保存した分類のみ同期し、検出した一覧はこのブラウザに残ります。"
+  },
+  "protection_197": {
+    "message": "カテゴリに従う"
+  },
+  "protection_198": {
+    "message": "サイトへのアクセス許可済み · 保護待機中"
+  },
+  "protection_199": {
+    "message": "サイトへのアクセス許可が必要です"
+  },
+  "protection_200": {
+    "message": "サイト保護が有効です"
+  },
+  "protection_201": {
+    "message": "ページは保存されています。メディアは一時停止のままです。"
+  },
+  "protection_202": {
+    "message": "開発"
+  },
+  "protection_203": {
+    "message": "教育"
+  },
+  "protection_204": {
+    "message": "ゲーム"
+  },
+  "protection_205": {
+    "message": "メッセージ"
+  },
+  "protection_206": {
+    "message": "音楽"
+  },
+  "protection_207": {
+    "message": "ニュース"
+  },
+  "protection_208": {
+    "message": "その他"
+  },
+  "protection_209": {
+    "message": "生産性"
+  },
+  "protection_210": {
+    "message": "ショッピング"
+  },
+  "protection_211": {
+    "message": "ソーシャル"
+  },
+  "protection_212": {
+    "message": "未分類"
+  },
+  "protection_213": {
+    "message": "動画"
+  },
+  "protection_214": {
+    "message": "AI使用量を取得できません。"
+  },
+  "protection_215": {
+    "message": "自動分類にはProが必要です。"
+  },
+  "protection_216": {
+    "message": "自動分類を利用できません。手動でカテゴリを選んでください。"
+  },
+  "protection_217": {
+    "message": "新しいドメインを自動分類（Pro）"
+  },
+  "protection_218": {
+    "message": "ドメインの個別ルールを設定するプロフィールを選んでください。"
+  },
+  "protection_219": {
+    "message": "Invalid AI quota response."
+  },
+  "protection_220": {
+    "message": "AI使用量を更新"
+  },
+  "protection_221": {
+    "message": "タスク分析と新しい自動分類は月間AI上限を共有します。キャッシュ済み分類と手動修正は無料です。"
+  },
+  "protection_222": {
+    "message": "AI使用量 {used}/{limit} · {date}にリセット"
+  },
+  "website_protection_unavailable": {
+    "message": "ウェブサイト保護を利用できません。chrome://extensions で Pomodoist を更新または再読み込みしてください。"
+  }
+}

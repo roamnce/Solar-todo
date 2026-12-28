@@ -1,0 +1,680 @@
+{
+  "browser_focus_description": {
+    "message": "Bloqueie sites que distraem durante as sessões de foco do Pomodoist para desktop."
+  },
+  "open_app": {
+    "message": "Abrir app ↗"
+  },
+  "your_tasks_one_click_away": {
+    "message": "Suas tarefas a um clique."
+  },
+  "sign_in_with_your_existing_pomodoist_account": {
+    "message": "Entre com sua conta do Pomodoist."
+  },
+  "email": {
+    "message": "E-mail"
+  },
+  "password": {
+    "message": "Senha"
+  },
+  "sign_in": {
+    "message": "Entrar"
+  },
+  "google": {
+    "message": "Google"
+  },
+  "apple": {
+    "message": "Apple"
+  },
+  "use_the_web_app_to_create_an_account_or_reset_your_password_a_verification_window_may_open_when_signing_in": {
+    "message": "Use o app web para criar uma conta ou redefinir sua senha. Uma janela de verificação pode abrir durante o login."
+  },
+  "discard_unsynced_changes_and_sign_out": {
+    "message": "Descartar alterações não sincronizadas e sair"
+  },
+  "today": {
+    "message": "Hoje"
+  },
+  "upcoming": {
+    "message": "Próximas"
+  },
+  "inbox": {
+    "message": "Caixa de entrada"
+  },
+  "done": {
+    "message": "Concluídas"
+  },
+  "add": {
+    "message": "Adicionar"
+  },
+  "add_current_tab": {
+    "message": "Adicionar aba atual"
+  },
+  "refresh": {
+    "message": "Atualizar"
+  },
+  "no_tasks_here": {
+    "message": "Nenhuma tarefa aqui."
+  },
+  "edit_task": {
+    "message": "Editar tarefa"
+  },
+  "title": {
+    "message": "Título"
+  },
+  "description": {
+    "message": "Descrição"
+  },
+  "date": {
+    "message": "Data"
+  },
+  "time": {
+    "message": "Hora"
+  },
+  "duration_minutes": {
+    "message": "Duração (minutos)"
+  },
+  "priority": {
+    "message": "Prioridade"
+  },
+  "normal": {
+    "message": "Normal"
+  },
+  "medium": {
+    "message": "Média"
+  },
+  "high": {
+    "message": "Alta"
+  },
+  "urgent": {
+    "message": "Urgente"
+  },
+  "existing_recurrence_is_preserved_manage_recurrence_rules_in_the_full_app": {
+    "message": "A repetição existente será mantida. Gerencie as regras de repetição no app completo."
+  },
+  "no_date": {
+    "message": "Sem data"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  },
+  "save": {
+    "message": "Salvar"
+  },
+  "loading": {
+    "message": "Carregando…"
+  },
+  "sign_out": {
+    "message": "Sair"
+  },
+  "opening_your_tasks": {
+    "message": "Abrindo suas tarefas…"
+  },
+  "task_lists": {
+    "message": "Listas de tarefas"
+  },
+  "new_task_title": {
+    "message": "Título da nova tarefa"
+  },
+  "add_a_task": {
+    "message": "Adicionar tarefa…"
+  },
+  "tasks": {
+    "message": "Tarefas"
+  },
+  "session_expired_sign_in_again": {
+    "message": "A sessão expirou. Entre novamente."
+  },
+  "the_account_is_not_permitted_to_perform_this_action": {
+    "message": "A conta não tem permissão para realizar esta ação."
+  },
+  "too_many_requests_wait_briefly_and_retry": {
+    "message": "Muitas solicitações. Aguarde um pouco e tente novamente."
+  },
+  "sign_in_failed_check_your_credentials_verification_and_server_configuration": {
+    "message": "Falha no login. Verifique suas credenciais, a verificação e a configuração do servidor."
+  },
+  "server_request_failed_pending_changes_are_kept_retry_later": {
+    "message": "Falha na solicitação ao servidor. As alterações pendentes foram mantidas; tente novamente mais tarde."
+  },
+  "cannot_reach_the_server_check_your_connection_and_retry": {
+    "message": "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
+  },
+  "invalid_server_response": {
+    "message": "Resposta inválida do servidor."
+  },
+  "sign_in_to_your_pomodoist_account": {
+    "message": "Entre na sua conta do Pomodoist."
+  },
+  "account_changed_during_session_refresh": {
+    "message": "A conta mudou durante a atualização da sessão."
+  },
+  "session_expired_sign_in_again_to_sync_pending_changes": {
+    "message": "A sessão expirou. Entre novamente para sincronizar as alterações pendentes."
+  },
+  "unsupported_api_call": {
+    "message": "Chamada de API não compatível."
+  },
+  "unsupported_sign_in_provider": {
+    "message": "Provedor de login não compatível."
+  },
+  "sign_in_expired_please_retry": {
+    "message": "O login expirou. Tente novamente."
+  },
+  "verification_expired_please_retry": {
+    "message": "A verificação expirou. Tente novamente."
+  },
+  "the_extension_did_not_respond_reopen_it_and_retry": {
+    "message": "A extensão não respondeu. Reabra e tente novamente."
+  },
+  "offline_or_sync_needs_attention": {
+    "message": "Offline ou a sincronização precisa de atenção"
+  },
+  "live_sync": {
+    "message": "Sincronização em tempo real"
+  },
+  "synced_periodic_refresh": {
+    "message": "Sincronizado · atualização periódica"
+  },
+  "loading_account_data": {
+    "message": "Carregando dados da conta…"
+  },
+  "plan_unavailable": {
+    "message": "Plano indisponível"
+  },
+  "account_access_active": {
+    "message": "Acesso à conta ativo"
+  },
+  "account_status_has_not_been_loaded": {
+    "message": "O status da conta ainda não foi carregado."
+  },
+  "there_are_unsynced_changes_signing_out_will_discard_them_on_this_device_continue": {
+    "message": "Há alterações não sincronizadas. Ao sair, elas serão descartadas neste dispositivo. Continuar?"
+  },
+  "remove_repeating_schedules_in_the_full_app": {
+    "message": "Remova programações recorrentes no app completo."
+  },
+  "choose_a_date_before_setting_a_time": {
+    "message": "Escolha uma data antes de definir um horário."
+  },
+  "invalid_calendar_date": {
+    "message": "Data inválida."
+  },
+  "invalid_time": {
+    "message": "Horário inválido."
+  },
+  "duration_must_be_between_1_and_10080_minutes": {
+    "message": "A duração deve ser de 1 a 10080 minutos."
+  },
+  "this_local_time_does_not_exist_choose_another_time": {
+    "message": "Este horário local não existe. Escolha outro horário."
+  },
+  "task_title_must_contain_1_2048_characters": {
+    "message": "O título da tarefa deve ter de 1 a 2048 caracteres."
+  },
+  "invalid_schedule": {
+    "message": "Programação inválida."
+  },
+  "description_is_too_long": {
+    "message": "A descrição é muito longa."
+  },
+  "task_is_no_longer_available_refresh_the_list": {
+    "message": "A tarefa não está mais disponível. Atualize a lista."
+  },
+  "invalid_task_edit": {
+    "message": "Edição de tarefa inválida."
+  },
+  "unsupported_task_field": {
+    "message": "Campo de tarefa não compatível."
+  },
+  "unknown_task_action": {
+    "message": "Ação de tarefa desconhecida."
+  },
+  "this_tab_cannot_be_saved": {
+    "message": "Não é possível salvar esta aba."
+  },
+  "only_ordinary_http_s_pages_can_be_saved": {
+    "message": "Só é possível salvar páginas HTTP(S) comuns."
+  },
+  "this_page_url_is_too_long_to_save": {
+    "message": "O URL desta página é muito longo para salvar."
+  },
+  "sign_in_was_cancelled": {
+    "message": "O login foi cancelado."
+  },
+  "invalid_sign_in_callback_please_retry": {
+    "message": "Retorno de login inválido. Tente novamente."
+  },
+  "invalid_sign_in_response": {
+    "message": "Resposta de login inválida."
+  },
+  "sign_out_before_switching_accounts": {
+    "message": "Saia antes de trocar de conta."
+  },
+  "enter_your_email_and_password": {
+    "message": "Digite seu e-mail e senha."
+  },
+  "signed_out_on_this_device_server_session_revocation_could_not_be_confirmed": {
+    "message": "Você saiu neste dispositivo. Não foi possível confirmar a revogação da sessão no servidor."
+  },
+  "unknown_extension_command": {
+    "message": "Comando de extensão desconhecido."
+  },
+  "cannot_open_local_extension_storage": {
+    "message": "Não foi possível abrir o armazenamento local da extensão."
+  },
+  "the_operation_failed_please_retry": {
+    "message": "A operação falhou. Tente novamente."
+  },
+  "the_server_returned_an_invalid_session": {
+    "message": "O servidor retornou uma sessão inválida."
+  },
+  "unsynced_tasks_belong_to_another_account_sign_out_explicitly_to_discard_them_first": {
+    "message": "As tarefas não sincronizadas pertencem a outra conta. Saia explicitamente para descartá-las primeiro."
+  },
+  "unsynced_changes_remain_sync_first_or_confirm_discarding_them": {
+    "message": "Há alterações não sincronizadas. Sincronize primeiro ou confirme que deseja descartá-las."
+  },
+  "account_changed_reopen_the_extension_before_editing": {
+    "message": "A conta mudou. Reabra a extensão antes de editar."
+  },
+  "too_many_pending_changes_sync_before_adding_more": {
+    "message": "Muitas alterações pendentes. Sincronize antes de adicionar mais."
+  },
+  "invalid_sync_response": {
+    "message": "Resposta de sincronização inválida."
+  },
+  "invalid_push_response_pending_changes_were_kept": {
+    "message": "Resposta de envio inválida. As alterações pendentes foram mantidas."
+  },
+  "more_history_is_available_press_refresh_to_continue_syncing": {
+    "message": "Há mais histórico disponível. Clique em Atualizar para continuar a sincronização."
+  },
+  "invalid_pull_response_cached_changes_were_kept": {
+    "message": "Resposta de recebimento inválida. As alterações em cache foram mantidas."
+  },
+  "server_cursor_keeps_resetting_retry_later": {
+    "message": "O cursor do servidor continua sendo redefinido. Tente novamente mais tarde."
+  },
+  "server_cursor_did_not_advance_retry_later": {
+    "message": "O cursor do servidor não avançou. Tente novamente mais tarde."
+  },
+  "sync_failed_retry_when_online": {
+    "message": "A sincronização falhou. Tente novamente quando estiver online."
+  },
+  "syncing": {
+    "message": "Sincronizando…"
+  },
+  "pro": {
+    "message": "Pro"
+  },
+  "free": {
+    "message": "Grátis"
+  },
+  "cached": {
+    "message": " (em cache)"
+  },
+  "restore": {
+    "message": "Restaurar"
+  },
+  "complete": {
+    "message": "Concluir"
+  },
+  "repeating": {
+    "message": "Recorrente"
+  },
+  "subtask": {
+    "message": "Subtarefa"
+  },
+  "project": {
+    "message": "Projeto"
+  },
+  "pending_changes": {
+    "message": "{count} alterações salvas localmente · aguardando sincronização"
+  },
+  "account_checked": {
+    "message": "Status da conta verificado em {time}"
+  },
+  "extension_description": {
+    "message": "Acesso rápido às suas tarefas do Pomodoist: hoje, próximas, agendamento e captura de abas."
+  },
+  "timer": {
+    "message": "Timer"
+  },
+  "focus": {
+    "message": "Foco"
+  },
+  "break": {
+    "message": "Pausa"
+  },
+  "start": {
+    "message": "Iniciar"
+  },
+  "pause": {
+    "message": "Pausar"
+  },
+  "reset": {
+    "message": "Reiniciar"
+  },
+  "delete": {
+    "message": "Excluir"
+  },
+  "delete_content": {
+    "message": "Excluir “{content}”?"
+  },
+  "delete_content_and_subtasks": {
+    "message": "Excluir “{content}” e suas {count} subtarefas?"
+  },
+  "minutes_15": {
+    "message": "15 minutos"
+  },
+  "minutes_5": {
+    "message": "5 minutos"
+  },
+  "minutes_25": {
+    "message": "25 minutos"
+  },
+  "minutes_50": {
+    "message": "50 minutos"
+  },
+  "choose_a_timer_length": {
+    "message": "Escolha a duração do timer"
+  },
+  "time_remaining": {
+    "message": "Tempo restante"
+  },
+  "timer_runs_only_in_the_popup": {
+    "message": "Este timer funciona apenas na janela do pop-up e não é salvo no Foco do Pomodoist."
+  },
+  "focus_session_complete_take_a_break": {
+    "message": "Sessão de foco concluída. Faça uma pausa."
+  },
+  "break_over_ready_to_focus": {
+    "message": "Pausa encerrada. Pronto para focar?"
+  },
+  "protection_129": {
+    "message": "Contagem de 60 segundos"
+  },
+  "protection_130": {
+    "message": "Nuvem da conta"
+  },
+  "protection_131": {
+    "message": "Allow access to the desktop bridge."
+  },
+  "protection_132": {
+    "message": "Allow website access to enable protection."
+  },
+  "protection_133": {
+    "message": "Sempre permitir"
+  },
+  "protection_134": {
+    "message": "Sempre bloquear"
+  },
+  "protection_135": {
+    "message": "Bloquear em pausas longas"
+  },
+  "protection_136": {
+    "message": "Bloquear em pausas curtas"
+  },
+  "protection_137": {
+    "message": "Bloquear durante pausa"
+  },
+  "protection_138": {
+    "message": "Categorias bloqueadas"
+  },
+  "protection_139": {
+    "message": "Cancelar saída"
+  },
+  "protection_140": {
+    "message": "Categoria"
+  },
+  "protection_141": {
+    "message": "Confirmar imediatamente"
+  },
+  "protection_142": {
+    "message": "Desktop account or app environment does not match."
+  },
+  "protection_143": {
+    "message": "Desktop app unavailable. Local protection expires at the last confirmed deadline."
+  },
+  "protection_144": {
+    "message": "Porta do desktop"
+  },
+  "protection_145": {
+    "message": "Desktop response too large."
+  },
+  "protection_146": {
+    "message": "Proteção contra distrações"
+  },
+  "protection_147": {
+    "message": "Domínio"
+  },
+  "protection_148": {
+    "message": "Editar perfil"
+  },
+  "protection_149": {
+    "message": "Liberação de emergência neste navegador"
+  },
+  "protection_150": {
+    "message": "Ativar proteção de sites e descoberta de domínios"
+  },
+  "protection_151": {
+    "message": "Encerrar o Foco estrito agora?"
+  },
+  "protection_152": {
+    "message": "Enter a profile name."
+  },
+  "protection_153": {
+    "message": "Enter a valid desktop port."
+  },
+  "protection_154": {
+    "message": "Enter a valid domain."
+  },
+  "protection_155": {
+    "message": "Enter the desktop pairing code."
+  },
+  "protection_156": {
+    "message": "Focus belongs to another account."
+  },
+  "protection_157": {
+    "message": "O Foco é compartilhado com seu desktop. A proteção continua ao fechar este painel."
+  },
+  "protection_158": {
+    "message": "Origem do Foco"
+  },
+  "protection_159": {
+    "message": "Modo anônimo permitido"
+  },
+  "protection_160": {
+    "message": "Modo anônimo não ativado"
+  },
+  "protection_161": {
+    "message": "Invalid Focus command."
+  },
+  "protection_162": {
+    "message": "Invalid Focus deadline."
+  },
+  "protection_163": {
+    "message": "Invalid Focus response."
+  },
+  "protection_164": {
+    "message": "Invalid Focus server clock."
+  },
+  "protection_165": {
+    "message": "Invalid Focus session."
+  },
+  "protection_166": {
+    "message": "Invalid Focus source."
+  },
+  "protection_167": {
+    "message": "Invalid desktop protection lease."
+  },
+  "protection_168": {
+    "message": "Novo perfil"
+  },
+  "protection_169": {
+    "message": "Sem perfil de bloqueio"
+  },
+  "protection_170": {
+    "message": "Abra a proteção no desktop para obter um código de uso único. Use a mesma conta e ambiente."
+  },
+  "protection_171": {
+    "message": "Parear"
+  },
+  "protection_172": {
+    "message": "Parear desktop para Foco offline"
+  },
+  "protection_173": {
+    "message": "Pair the desktop app first."
+  },
+  "protection_174": {
+    "message": "Desktop pareado"
+  },
+  "protection_175": {
+    "message": "Código de pareamento"
+  },
+  "protection_176": {
+    "message": "Nome do perfil"
+  },
+  "protection_177": {
+    "message": "Exceção do perfil"
+  },
+  "protection_178": {
+    "message": "Perfis e domínios"
+  },
+  "protection_179": {
+    "message": "A proteção terminou. Volte à página quando quiser."
+  },
+  "protection_180": {
+    "message": "Perfil de proteção"
+  },
+  "protection_181": {
+    "message": "Liberar só neste navegador? O Foco compartilhado continuará."
+  },
+  "protection_182": {
+    "message": "Liberar a proteção estrita neste navegador agora?"
+  },
+  "protection_183": {
+    "message": "Retomar"
+  },
+  "protection_184": {
+    "message": "Voltar à tarefa"
+  },
+  "protection_185": {
+    "message": "Volte à sua tarefa."
+  },
+  "protection_186": {
+    "message": "Salvar domínio"
+  },
+  "protection_187": {
+    "message": "Salvar perfil"
+  },
+  "protection_188": {
+    "message": "Sign in or pair the desktop app."
+  },
+  "protection_189": {
+    "message": "Parar em todos os dispositivos"
+  },
+  "protection_190": {
+    "message": "Foco estrito"
+  },
+  "protection_191": {
+    "message": "Saída do modo estrito"
+  },
+  "protection_192": {
+    "message": "Contagem de saída do modo estrito ativa."
+  },
+  "protection_193": {
+    "message": "Strict exit countdown is active. Keep protection enabled until it finishes."
+  },
+  "protection_194": {
+    "message": "Hora de focar"
+  },
+  "protection_195": {
+    "message": "Too many website rules. Reduce profile assignments before enabling protection."
+  },
+  "protection_196": {
+    "message": "Domínios desconhecidos são permitidos. Só as classificações salvas são sincronizadas; a descoberta fica neste navegador."
+  },
+  "protection_197": {
+    "message": "Usar categoria"
+  },
+  "protection_198": {
+    "message": "Acesso a sites permitido · proteção inativa"
+  },
+  "protection_199": {
+    "message": "Permissão de sites necessária"
+  },
+  "protection_200": {
+    "message": "Proteção de sites ativa"
+  },
+  "protection_201": {
+    "message": "Sua página foi preservada. A mídia continua pausada."
+  },
+  "protection_202": {
+    "message": "Desenvolvimento"
+  },
+  "protection_203": {
+    "message": "Educação"
+  },
+  "protection_204": {
+    "message": "Jogos"
+  },
+  "protection_205": {
+    "message": "Mensagens"
+  },
+  "protection_206": {
+    "message": "Música"
+  },
+  "protection_207": {
+    "message": "Notícias"
+  },
+  "protection_208": {
+    "message": "Outros"
+  },
+  "protection_209": {
+    "message": "Produtividade"
+  },
+  "protection_210": {
+    "message": "Compras"
+  },
+  "protection_211": {
+    "message": "Redes sociais"
+  },
+  "protection_212": {
+    "message": "Sem classificação"
+  },
+  "protection_213": {
+    "message": "Vídeo"
+  },
+  "protection_214": {
+    "message": "Uso de IA indisponível."
+  },
+  "protection_215": {
+    "message": "Categorias automáticas exigem Pro."
+  },
+  "protection_216": {
+    "message": "Classificação automática indisponível. Escolha uma categoria manualmente."
+  },
+  "protection_217": {
+    "message": "Categorizar novos domínios automaticamente (Pro)"
+  },
+  "protection_218": {
+    "message": "Escolha um perfil para a regra de domínio."
+  },
+  "protection_219": {
+    "message": "Invalid AI quota response."
+  },
+  "protection_220": {
+    "message": "Atualizar uso de IA"
+  },
+  "protection_221": {
+    "message": "Análise de tarefas e novas categorias automáticas compartilham o limite mensal de IA. Categorias em cache e correções manuais são grátis."
+  },
+  "protection_222": {
+    "message": "{used} de {limit} solicitações de IA usadas · renova em {date}"
+  },
+  "website_protection_unavailable": {
+    "message": "A proteção de sites está indisponível. Atualize ou recarregue o Pomodoist em chrome://extensions."
+  }
+}

@@ -1,0 +1,680 @@
+{
+  "browser_focus_description": {
+    "message": "Block distracting websites during Focus sessions from the Pomodoist desktop app."
+  },
+  "open_app": {
+    "message": "Open app ↗"
+  },
+  "your_tasks_one_click_away": {
+    "message": "Your tasks, one click away."
+  },
+  "sign_in_with_your_existing_pomodoist_account": {
+    "message": "Sign in with your existing Pomodoist account."
+  },
+  "email": {
+    "message": "Email"
+  },
+  "password": {
+    "message": "Password"
+  },
+  "sign_in": {
+    "message": "Sign in"
+  },
+  "google": {
+    "message": "Google"
+  },
+  "apple": {
+    "message": "Apple"
+  },
+  "use_the_web_app_to_create_an_account_or_reset_your_password_a_verification_window_may_open_when_signing_in": {
+    "message": "Use the web app to create an account or reset your password. A verification window may open when signing in."
+  },
+  "discard_unsynced_changes_and_sign_out": {
+    "message": "Discard unsynced changes and sign out"
+  },
+  "today": {
+    "message": "Today"
+  },
+  "upcoming": {
+    "message": "Upcoming"
+  },
+  "inbox": {
+    "message": "Inbox"
+  },
+  "done": {
+    "message": "Done"
+  },
+  "add": {
+    "message": "Add"
+  },
+  "add_current_tab": {
+    "message": "Add current tab"
+  },
+  "refresh": {
+    "message": "Refresh"
+  },
+  "no_tasks_here": {
+    "message": "No tasks here."
+  },
+  "edit_task": {
+    "message": "Edit task"
+  },
+  "title": {
+    "message": "Title"
+  },
+  "description": {
+    "message": "Description"
+  },
+  "date": {
+    "message": "Date"
+  },
+  "time": {
+    "message": "Time"
+  },
+  "duration_minutes": {
+    "message": "Duration (minutes)"
+  },
+  "priority": {
+    "message": "Priority"
+  },
+  "normal": {
+    "message": "Normal"
+  },
+  "medium": {
+    "message": "Medium"
+  },
+  "high": {
+    "message": "High"
+  },
+  "urgent": {
+    "message": "Urgent"
+  },
+  "existing_recurrence_is_preserved_manage_recurrence_rules_in_the_full_app": {
+    "message": "Existing recurrence is preserved. Manage recurrence rules in the full app."
+  },
+  "no_date": {
+    "message": "No date"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "loading": {
+    "message": "Loading…"
+  },
+  "sign_out": {
+    "message": "Sign out"
+  },
+  "opening_your_tasks": {
+    "message": "Opening your tasks…"
+  },
+  "task_lists": {
+    "message": "Task lists"
+  },
+  "new_task_title": {
+    "message": "New task title"
+  },
+  "add_a_task": {
+    "message": "Add a task…"
+  },
+  "tasks": {
+    "message": "Tasks"
+  },
+  "session_expired_sign_in_again": {
+    "message": "Session expired. Sign in again."
+  },
+  "the_account_is_not_permitted_to_perform_this_action": {
+    "message": "The account is not permitted to perform this action."
+  },
+  "too_many_requests_wait_briefly_and_retry": {
+    "message": "Too many requests. Wait briefly and retry."
+  },
+  "sign_in_failed_check_your_credentials_verification_and_server_configuration": {
+    "message": "Sign-in failed. Check your credentials, verification and server configuration."
+  },
+  "server_request_failed_pending_changes_are_kept_retry_later": {
+    "message": "Server request failed. Pending changes are kept; retry later."
+  },
+  "cannot_reach_the_server_check_your_connection_and_retry": {
+    "message": "Cannot reach the server. Check your connection and retry."
+  },
+  "invalid_server_response": {
+    "message": "Invalid server response."
+  },
+  "sign_in_to_your_pomodoist_account": {
+    "message": "Sign in to your Pomodoist account."
+  },
+  "account_changed_during_session_refresh": {
+    "message": "Account changed during session refresh."
+  },
+  "session_expired_sign_in_again_to_sync_pending_changes": {
+    "message": "Session expired. Sign in again to sync pending changes."
+  },
+  "unsupported_api_call": {
+    "message": "Unsupported API call."
+  },
+  "unsupported_sign_in_provider": {
+    "message": "Unsupported sign-in provider."
+  },
+  "sign_in_expired_please_retry": {
+    "message": "Sign-in expired. Please retry."
+  },
+  "verification_expired_please_retry": {
+    "message": "Verification expired. Please retry."
+  },
+  "the_extension_did_not_respond_reopen_it_and_retry": {
+    "message": "The extension did not respond. Reopen it and retry."
+  },
+  "offline_or_sync_needs_attention": {
+    "message": "Offline or sync needs attention"
+  },
+  "live_sync": {
+    "message": "Live sync"
+  },
+  "synced_periodic_refresh": {
+    "message": "Synced · periodic refresh"
+  },
+  "loading_account_data": {
+    "message": "Loading account data…"
+  },
+  "plan_unavailable": {
+    "message": "Plan unavailable"
+  },
+  "account_access_active": {
+    "message": "Account access active"
+  },
+  "account_status_has_not_been_loaded": {
+    "message": "Account status has not been loaded."
+  },
+  "there_are_unsynced_changes_signing_out_will_discard_them_on_this_device_continue": {
+    "message": "There are unsynced changes. Signing out will discard them on this device. Continue?"
+  },
+  "remove_repeating_schedules_in_the_full_app": {
+    "message": "Remove repeating schedules in the full app."
+  },
+  "choose_a_date_before_setting_a_time": {
+    "message": "Choose a date before setting a time."
+  },
+  "invalid_calendar_date": {
+    "message": "Invalid calendar date."
+  },
+  "invalid_time": {
+    "message": "Invalid time."
+  },
+  "duration_must_be_between_1_and_10080_minutes": {
+    "message": "Duration must be between 1 and 10080 minutes."
+  },
+  "this_local_time_does_not_exist_choose_another_time": {
+    "message": "This local time does not exist. Choose another time."
+  },
+  "task_title_must_contain_1_2048_characters": {
+    "message": "Task title must contain 1–2048 characters."
+  },
+  "invalid_schedule": {
+    "message": "Invalid schedule."
+  },
+  "description_is_too_long": {
+    "message": "Description is too long."
+  },
+  "task_is_no_longer_available_refresh_the_list": {
+    "message": "Task is no longer available. Refresh the list."
+  },
+  "invalid_task_edit": {
+    "message": "Invalid task edit."
+  },
+  "unsupported_task_field": {
+    "message": "Unsupported task field."
+  },
+  "unknown_task_action": {
+    "message": "Unknown task action."
+  },
+  "this_tab_cannot_be_saved": {
+    "message": "This tab cannot be saved."
+  },
+  "only_ordinary_http_s_pages_can_be_saved": {
+    "message": "Only ordinary HTTP(S) pages can be saved."
+  },
+  "this_page_url_is_too_long_to_save": {
+    "message": "This page URL is too long to save."
+  },
+  "sign_in_was_cancelled": {
+    "message": "Sign-in was cancelled."
+  },
+  "invalid_sign_in_callback_please_retry": {
+    "message": "Invalid sign-in callback. Please retry."
+  },
+  "invalid_sign_in_response": {
+    "message": "Invalid sign-in response."
+  },
+  "sign_out_before_switching_accounts": {
+    "message": "Sign out before switching accounts."
+  },
+  "enter_your_email_and_password": {
+    "message": "Enter your email and password."
+  },
+  "signed_out_on_this_device_server_session_revocation_could_not_be_confirmed": {
+    "message": "Signed out on this device. Server session revocation could not be confirmed."
+  },
+  "unknown_extension_command": {
+    "message": "Unknown extension command."
+  },
+  "cannot_open_local_extension_storage": {
+    "message": "Cannot open local extension storage."
+  },
+  "the_operation_failed_please_retry": {
+    "message": "The operation failed. Please retry."
+  },
+  "the_server_returned_an_invalid_session": {
+    "message": "The server returned an invalid session."
+  },
+  "unsynced_tasks_belong_to_another_account_sign_out_explicitly_to_discard_them_first": {
+    "message": "Unsynced tasks belong to another account. Sign out explicitly to discard them first."
+  },
+  "unsynced_changes_remain_sync_first_or_confirm_discarding_them": {
+    "message": "Unsynced changes remain. Sync first or confirm discarding them."
+  },
+  "account_changed_reopen_the_extension_before_editing": {
+    "message": "Account changed. Reopen the extension before editing."
+  },
+  "too_many_pending_changes_sync_before_adding_more": {
+    "message": "Too many pending changes. Sync before adding more."
+  },
+  "invalid_sync_response": {
+    "message": "Invalid sync response."
+  },
+  "invalid_push_response_pending_changes_were_kept": {
+    "message": "Invalid push response. Pending changes were kept."
+  },
+  "more_history_is_available_press_refresh_to_continue_syncing": {
+    "message": "More history is available. Press Refresh to continue syncing."
+  },
+  "invalid_pull_response_cached_changes_were_kept": {
+    "message": "Invalid pull response. Cached changes were kept."
+  },
+  "server_cursor_keeps_resetting_retry_later": {
+    "message": "Server cursor keeps resetting. Retry later."
+  },
+  "server_cursor_did_not_advance_retry_later": {
+    "message": "Server cursor did not advance. Retry later."
+  },
+  "sync_failed_retry_when_online": {
+    "message": "Sync failed. Retry when online."
+  },
+  "syncing": {
+    "message": "Syncing…"
+  },
+  "pro": {
+    "message": "Pro"
+  },
+  "free": {
+    "message": "Free"
+  },
+  "cached": {
+    "message": " (cached)"
+  },
+  "restore": {
+    "message": "Restore"
+  },
+  "complete": {
+    "message": "Complete"
+  },
+  "repeating": {
+    "message": "Repeating"
+  },
+  "subtask": {
+    "message": "Subtask"
+  },
+  "project": {
+    "message": "Project"
+  },
+  "pending_changes": {
+    "message": "{count} changes saved locally · waiting to sync"
+  },
+  "account_checked": {
+    "message": "Account status checked {time}"
+  },
+  "extension_description": {
+    "message": "Quick access to your Pomodoist tasks: Today, Upcoming, scheduling and browser tab capture."
+  },
+  "timer": {
+    "message": "Timer"
+  },
+  "focus": {
+    "message": "Focus"
+  },
+  "break": {
+    "message": "Break"
+  },
+  "start": {
+    "message": "Start"
+  },
+  "pause": {
+    "message": "Pause"
+  },
+  "reset": {
+    "message": "Reset"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "delete_content": {
+    "message": "Delete “{content}”?"
+  },
+  "delete_content_and_subtasks": {
+    "message": "Delete “{content}” and its {count} subtasks?"
+  },
+  "minutes_15": {
+    "message": "15 minutes"
+  },
+  "minutes_5": {
+    "message": "5 minutes"
+  },
+  "minutes_25": {
+    "message": "25 minutes"
+  },
+  "minutes_50": {
+    "message": "50 minutes"
+  },
+  "choose_a_timer_length": {
+    "message": "Choose a timer length"
+  },
+  "time_remaining": {
+    "message": "Time remaining"
+  },
+  "timer_runs_only_in_the_popup": {
+    "message": "This timer runs only in the popup and is not saved to Pomodoist Focus."
+  },
+  "focus_session_complete_take_a_break": {
+    "message": "Focus session complete. Take a break."
+  },
+  "break_over_ready_to_focus": {
+    "message": "Break over. Ready to focus?"
+  },
+  "protection_129": {
+    "message": "60-second countdown"
+  },
+  "protection_130": {
+    "message": "Account cloud"
+  },
+  "protection_131": {
+    "message": "Allow access to the desktop bridge."
+  },
+  "protection_132": {
+    "message": "Allow website access to enable protection."
+  },
+  "protection_133": {
+    "message": "Always allow"
+  },
+  "protection_134": {
+    "message": "Always block"
+  },
+  "protection_135": {
+    "message": "Block during long breaks"
+  },
+  "protection_136": {
+    "message": "Block during short breaks"
+  },
+  "protection_137": {
+    "message": "Block while paused"
+  },
+  "protection_138": {
+    "message": "Blocked categories"
+  },
+  "protection_139": {
+    "message": "Cancel exit"
+  },
+  "protection_140": {
+    "message": "Category"
+  },
+  "protection_141": {
+    "message": "Confirm immediately"
+  },
+  "protection_142": {
+    "message": "Desktop account or app environment does not match."
+  },
+  "protection_143": {
+    "message": "Desktop app unavailable. Local protection expires at the last confirmed deadline."
+  },
+  "protection_144": {
+    "message": "Desktop port"
+  },
+  "protection_145": {
+    "message": "Desktop response too large."
+  },
+  "protection_146": {
+    "message": "Distraction protection"
+  },
+  "protection_147": {
+    "message": "Domain"
+  },
+  "protection_148": {
+    "message": "Edit profile"
+  },
+  "protection_149": {
+    "message": "Emergency release on this browser"
+  },
+  "protection_150": {
+    "message": "Enable website protection and domain discovery"
+  },
+  "protection_151": {
+    "message": "End strict Focus now?"
+  },
+  "protection_152": {
+    "message": "Enter a profile name."
+  },
+  "protection_153": {
+    "message": "Enter a valid desktop port."
+  },
+  "protection_154": {
+    "message": "Enter a valid domain."
+  },
+  "protection_155": {
+    "message": "Enter the desktop pairing code."
+  },
+  "protection_156": {
+    "message": "Focus belongs to another account."
+  },
+  "protection_157": {
+    "message": "Focus is shared with your desktop. Protection continues when this popup closes."
+  },
+  "protection_158": {
+    "message": "Focus source"
+  },
+  "protection_159": {
+    "message": "Incognito allowed"
+  },
+  "protection_160": {
+    "message": "Incognito not enabled"
+  },
+  "protection_161": {
+    "message": "Invalid Focus command."
+  },
+  "protection_162": {
+    "message": "Invalid Focus deadline."
+  },
+  "protection_163": {
+    "message": "Invalid Focus response."
+  },
+  "protection_164": {
+    "message": "Invalid Focus server clock."
+  },
+  "protection_165": {
+    "message": "Invalid Focus session."
+  },
+  "protection_166": {
+    "message": "Invalid Focus source."
+  },
+  "protection_167": {
+    "message": "Invalid desktop protection lease."
+  },
+  "protection_168": {
+    "message": "New profile"
+  },
+  "protection_169": {
+    "message": "No blocking profile"
+  },
+  "protection_170": {
+    "message": "Open desktop protection settings for a one-use pairing code. Use the same account and environment."
+  },
+  "protection_171": {
+    "message": "Pair"
+  },
+  "protection_172": {
+    "message": "Pair desktop for offline Focus"
+  },
+  "protection_173": {
+    "message": "Pair the desktop app first."
+  },
+  "protection_174": {
+    "message": "Paired desktop"
+  },
+  "protection_175": {
+    "message": "Pairing code"
+  },
+  "protection_176": {
+    "message": "Profile name"
+  },
+  "protection_177": {
+    "message": "Profile override"
+  },
+  "protection_178": {
+    "message": "Profiles and domains"
+  },
+  "protection_179": {
+    "message": "Protection has ended. You can return to the page when ready."
+  },
+  "protection_180": {
+    "message": "Protection profile"
+  },
+  "protection_181": {
+    "message": "Release protection on this browser only? Shared Focus will continue."
+  },
+  "protection_182": {
+    "message": "Release strict protection on this browser now?"
+  },
+  "protection_183": {
+    "message": "Resume"
+  },
+  "protection_184": {
+    "message": "Return to task"
+  },
+  "protection_185": {
+    "message": "Return to your task."
+  },
+  "protection_186": {
+    "message": "Save domain"
+  },
+  "protection_187": {
+    "message": "Save profile"
+  },
+  "protection_188": {
+    "message": "Sign in or pair the desktop app."
+  },
+  "protection_189": {
+    "message": "Stop everywhere"
+  },
+  "protection_190": {
+    "message": "Strict Focus"
+  },
+  "protection_191": {
+    "message": "Strict exit"
+  },
+  "protection_192": {
+    "message": "Strict exit countdown is active."
+  },
+  "protection_193": {
+    "message": "Strict exit countdown is active. Keep protection enabled until it finishes."
+  },
+  "protection_194": {
+    "message": "Time to focus"
+  },
+  "protection_195": {
+    "message": "Too many website rules. Reduce profile assignments before enabling protection."
+  },
+  "protection_196": {
+    "message": "Unknown domains are allowed. Only selected assignments sync; discovery stays on this browser."
+  },
+  "protection_197": {
+    "message": "Use category"
+  },
+  "protection_198": {
+    "message": "Website access allowed · protection idle"
+  },
+  "protection_199": {
+    "message": "Website permission required"
+  },
+  "protection_200": {
+    "message": "Website protection active"
+  },
+  "protection_201": {
+    "message": "Your page is preserved. Media stays paused."
+  },
+  "protection_202": {
+    "message": "development"
+  },
+  "protection_203": {
+    "message": "education"
+  },
+  "protection_204": {
+    "message": "games"
+  },
+  "protection_205": {
+    "message": "messaging"
+  },
+  "protection_206": {
+    "message": "music"
+  },
+  "protection_207": {
+    "message": "news"
+  },
+  "protection_208": {
+    "message": "other"
+  },
+  "protection_209": {
+    "message": "productivity"
+  },
+  "protection_210": {
+    "message": "shopping"
+  },
+  "protection_211": {
+    "message": "social"
+  },
+  "protection_212": {
+    "message": "unclassified"
+  },
+  "protection_213": {
+    "message": "video"
+  },
+  "protection_214": {
+    "message": "AI usage unavailable."
+  },
+  "protection_215": {
+    "message": "Automatic categories require Pro."
+  },
+  "protection_216": {
+    "message": "Automatic classification is unavailable. Choose a category manually."
+  },
+  "protection_217": {
+    "message": "Automatically categorize new domains (Pro)"
+  },
+  "protection_218": {
+    "message": "Choose a profile for an explicit domain rule."
+  },
+  "protection_219": {
+    "message": "Invalid AI quota response."
+  },
+  "protection_220": {
+    "message": "Refresh AI usage"
+  },
+  "protection_221": {
+    "message": "Task analysis and new automatic categories share the monthly AI limit. Cached categories and manual corrections are free."
+  },
+  "protection_222": {
+    "message": "{used} of {limit} AI requests used · resets {date}"
+  },
+  "website_protection_unavailable": {
+    "message": "Website protection is unavailable. Update or reload Pomodoist in chrome://extensions."
+  }
+}

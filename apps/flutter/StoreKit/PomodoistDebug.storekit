@@ -1,0 +1,135 @@
+{
+  "identifier": "504F4D4F",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "99.99",
+      "familyShareable": false,
+      "internalID": "P1000004",
+      "localizations": [
+        {
+          "description": "Lifetime access to Pomodoist Pro.",
+          "displayName": "Pomodoist Pro Lifetime",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "pomodoist.pro.lifetime",
+      "referenceName": "Pomodoist Pro Lifetime",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "89.99",
+      "familyShareable": false,
+      "internalID": "P1000007",
+      "localizations": [
+        {
+          "description": "Promotional lifetime access to Pomodoist Pro.",
+          "displayName": "Pomodoist Pro Lifetime Promo",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "pomodoist.pro.lifetime.launch",
+      "referenceName": "Pomodoist Pro Lifetime Promo",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_billingGracePeriodEnabled": false,
+    "_renewalBillingIssuesEnabled": false,
+    "_storefront": "USA",
+    "_timeRate": 0
+  },
+  "subscriptionGroups": [
+    {
+      "id": "30000001",
+      "localizations": [
+        {
+          "description": "Pomodoist Pro subscription plans.",
+          "displayName": "Pomodoist Pro",
+          "locale": "en_US"
+        }
+      ],
+      "name": "Pomodoist Pro",
+      "subscriptions": [
+        {
+          "adHocOffers": [
+            {
+              "internalID": "P1000008",
+              "offerID": "return_monthly_2026_v1",
+              "referenceName": "Return to Pro Monthly",
+              "displayPrice": "1.99",
+              "numberOfPeriods": 3,
+              "paymentMode": "payAsYouGo",
+              "subscriptionPeriod": "P1M"
+            }
+          ],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "P1000001",
+          "introductoryOffer": {
+            "displayPrice": "0",
+            "internalID": "P1000005",
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W",
+            "numberOfPeriods": 1
+          },
+          "localizations": [
+            {
+              "description": "Pomodoist Pro monthly access.",
+              "displayName": "Pomodoist Pro Monthly",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "pomodoist.pro.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Pomodoist Pro Monthly",
+          "subscriptionGroupID": "30000001",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [
+            {
+              "internalID": "P1000009",
+              "offerID": "return_annual_2026_v1",
+              "referenceName": "Return to Pro Annual",
+              "displayPrice": "14.99",
+              "numberOfPeriods": 1,
+              "paymentMode": "payUpFront",
+              "subscriptionPeriod": "P1Y"
+            }
+          ],
+          "codeOffers": [],
+          "displayPrice": "29.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "P1000002",
+          "introductoryOffer": {
+            "displayPrice": "0",
+            "internalID": "P1000006",
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W",
+            "numberOfPeriods": 1
+          },
+          "localizations": [
+            {
+              "description": "Pomodoist Pro annual access.",
+              "displayName": "Pomodoist Pro Annual",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "pomodoist.pro.annual",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Pomodoist Pro Annual",
+          "subscriptionGroupID": "30000001",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 2,
+    "minor": 0
+  }
+}

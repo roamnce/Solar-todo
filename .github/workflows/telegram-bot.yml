@@ -1,0 +1,56 @@
+name: Telegram bot
+
+on:
+  pull_request:
+    paths:
+      - 'server/supabase/**'
+      - 'apps/telegram-mini-app/**'
+      - 'apps/flutter/lib/ui/core/localization/app_en.arb'
+      - 'apps/flutter/lib/ui/core/localization/app_ru.arb'
+      - 'server/compose.telegram.yaml'
+      - 'tool/*telegram*'
+      - '.github/workflows/telegram-bot.yml'
+  push:
+    branches: [main, '9-issue/make-better-telegram']
+    paths:
+      - 'server/supabase/**'
+      - 'apps/telegram-mini-app/**'
+      - 'apps/flutter/lib/ui/core/localization/app_en.arb'
+      - 'apps/flutter/lib/ui/core/localization/app_ru.arb'
+      - 'server/compose.telegram.yaml'
+      - 'tool/*telegram*'
+      - '.github/workflows/telegram-bot.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+        with:
+          deno-version: v2.x
+      - name: Check the deployed entry point and shared backend types
+        working-directory: server/supabase
+        run: deno check functions/pomodoist-telegram/index.ts
+      - name: Run Telegram, existing Watch and Mini App regressions
+        working-directory: server/supabase
+        run: >-
+          deno test --allow-read --allow-env
+          functions/pomodoist-telegram
+          functions/pomodoist-watch/pomodoist_watch_test.ts
+          ../../apps/telegram-mini-app/core_test.ts
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Check opt-in webhook configuration without contacting Telegram
+        run: node --test tool/configure-telegram-bot.test.mjs

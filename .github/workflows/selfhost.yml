@@ -1,0 +1,190 @@
+name: Self-hosted server
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+    tags:
+      - 'server-v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
+        with:
+          deno-version: v2.8.0
+      - name: Check public boundary
+        run: sh tool/test_public_boundary.sh
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '26'
+      - name: Test standalone OpenClaw setup and action planning
+        run: node --experimental-strip-types --test tool/openclaw/*.test.mjs
+      - name: Test shared functions
+        run: deno test --config server/supabase/deno.json --allow-env --allow-net --allow-read server/supabase/functions server/tests/contracts_test.ts
+      - name: Check project file source contracts
+        run: python3 -m unittest server/tests/test_project_files_contract.py
+      - name: Test read-only synchronization health gate
+        run: python3 -m unittest server/tests/test_sync_health.py
+      - name: Generate an independent instance
+        run: make -C server setup
+      - name: Start fresh database and API
+        run: |
+          if make -C server core-up; then
+            exit 0
+          fi
+          docker compose --project-directory server --env-file server/.env \
+            -f server/compose.yaml logs --no-color migrate
+          exit 1
+      - name: Test schema, ownership, and synchronization
+        run: make -C server test-db test-smoke test-sessions
+      - name: Verify concurrent Focus authority and idempotent replay
+        env:
+          POMODOIST_TEST_DB: pomodoist-selfhost-db
+        run: |
+          python3 server/tests/database/pomodoist_focus_concurrency_test.py
+          python3 server/tests/database/pomodoist_blocking_concurrency_test.py
+      - name: Verify OpenClaw OAuth, task, Focus, and revocation acceptance
+        run: make -C server test-openclaw
+      - name: Verify baseline upgrades and data restoration
+        run: python3 server/tests/database/baseline_check.py pomodoist-selfhost-db
+      - name: Verify the release backup and restore scripts
+        run: |
+          backup_dir=$(mktemp -d)
+          snapshot_sql="select (select count(*) from auth.users), (select md5(coalesce(string_agg(row_to_json(s)::text, '|' order by user_id, app_id, entity_type, entity_id), '')) from public.sync_entities s)"
+          before=$(docker exec pomodoist-selfhost-db psql -X -U postgres -d postgres -Atc "$snapshot_sql")
+          backup=$(sh server/scripts/backup.sh "$backup_dir")
+          sh server/scripts/restore.sh "$backup" --replace-current-database
+          after=$(docker exec pomodoist-selfhost-db psql -X -U postgres -d postgres -Atc "$snapshot_sql")
+          test "$before" = "$after"
+      - name: Verify draft planners against durable receipts
+        working-directory: server
+        env:
+          POMODOIST_TEST_DB: pomodoist-selfhost-db
+        run: >-
+          deno test --config supabase/deno.json --allow-env --allow-run=docker
+          tests/database/task_drafts_database_test.ts
+      - name: Build and start the complete self-hosted stack
+        run: make -C server up
+      - name: Show service status
+        if: always()
+        run: docker ps --all --filter name=pomodoist-selfhost-
+      - name: Stop the test instance
+        if: always()
+        run: |
+          if [ -f server/.env ]; then
+            docker compose --project-directory server --env-file server/.env \
+              -f server/compose.yaml down --volumes --remove-orphans
+          fi
+
+  release:
+    needs: server
+    # Tags created with the repository GITHUB_TOKEN do not start ordinary
+    # tag-triggered workflows, so this job depends on the already-green server
+    # suite rather than on a tag event. Never runs for pull requests.
+    if: >-
+      github.event_name == 'push'
+      && github.repository == 'Kabanya/Pomodoist'
+      && contains(fromJSON('["develop", "main"]'), github.ref_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: server-release-${{ github.ref_name }}
+      cancel-in-progress: false
+    outputs:
+      tag: ${{ steps.select.outputs.tag }}
+      published: ${{ steps.select.outputs.published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select the next release tag for this branch
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LANE: ${{ github.ref_name }}
+          TESTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # A push that landed after this run started must not publish a tag
+          # for a branch head that has already moved on.
+          head="$(gh api "repos/${{ github.repository }}/commits/${LANE}" --jq .sha)"
+          if [ "$head" != "$TESTED_SHA" ]; then
+            echo "The branch moved to $head after this run tested $TESTED_SHA."
+            echo "published=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          selection="$(python3 server/scripts/next_release_tag.py --lane "$LANE" --sha "$TESTED_SHA")"
+          echo "tag=$(jq -r '.tag // ""' <<< "$selection")" >> "$GITHUB_OUTPUT"
+          echo "tree=$(jq -er .tree <<< "$selection")" >> "$GITHUB_OUTPUT"
+          echo "published=$(jq -r .published <<< "$selection")" >> "$GITHUB_OUTPUT"
+      - name: Notify the private backend repository
+        # Minting a token and notifying run before the tag exists: a missing App
+        # configuration then fails the job with nothing published, instead of
+        # leaving an immutable tag that no repository was ever told about.
+        id: app-token
+        if: steps.select.outputs.published == 'true'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        with:
+          client-id: ${{ secrets.POMODOIST_CORE_SYNC_APP_ID }}
+          private-key: ${{ secrets.POMODOIST_CORE_SYNC_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: account-sync-platform
+      - name: Send the release event
+        if: steps.select.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BRANCH: ${{ github.ref_name }}
+          TAG: ${{ steps.select.outputs.tag }}
+          TESTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # A token without access to the private repository, or an API error,
+          # must stop this job before the tag is published. After the tag
+          # exists a dispatch failure is only repaired by the private
+          # repository's hourly reconciliation, so verify first.
+          gh api "repos/${{ github.repository_owner }}/account-sync-platform" >/dev/null
+          jq -n \
+            --arg branch "$BRANCH" \
+            --arg tag "$TAG" \
+            --arg sha "$TESTED_SHA" \
+            '{event_type: "pomodoist-core-published",
+              client_payload: {branch: $branch, tag: $tag, sha: $sha}}' \
+            | gh api "repos/${{ github.repository_owner }}/account-sync-platform/dispatches" \
+                --method POST --input -
+      - name: Create the immutable release tag
+        if: steps.select.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.select.outputs.tag }}
+          TESTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          existing="$(git ls-remote --tags origin "refs/tags/${TAG}" | awk '{print $1}')"
+          if [ -n "$existing" ]; then
+            echo "Tag ${TAG} already exists." >&2
+            exit 1
+          fi
+          gh api "repos/${{ github.repository }}/git/refs" \
+            --method POST \
+            --field ref="refs/tags/${TAG}" \
+            --field sha="${TESTED_SHA}" >/dev/null
+          {
+            echo "### Public server release"
+            echo
+            echo "| field | value |"
+            echo "| --- | --- |"
+            echo "| branch | \`${GITHUB_REF_NAME}\` |"
+            echo "| tag | \`${TAG}\` |"
+            echo "| tested SHA | \`${TESTED_SHA}\` |"
+            echo "| server tree | \`${{ steps.select.outputs.tree }}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
