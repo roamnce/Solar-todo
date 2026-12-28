@@ -1733,5 +1733,8 @@
   "focusWebsiteSetupError": "Impossible d’ouvrir la configuration du navigateur. Réessayez.",
   "focusWebsiteSafariSettings": "Ouvrir les réglages de Safari",
   "focusWebsiteApplied": "Blocage dans {browser}",
-  "focusWebsiteConnected": "{browser} connecté"
+  "focusWebsiteConnected": "{browser} connecté",
+  "settingsAndroidOverlayTitle": "Minuteur flottant Android",
+  "settingsAndroidOverlaySubtitle": "Afficher un petit minuteur au-dessus des autres applications.",
+  "settingsAndroidOverlayPermission": "Ouvrir l’autorisation de superposition"
 }

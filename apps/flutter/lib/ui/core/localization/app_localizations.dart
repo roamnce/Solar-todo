@@ -9356,6 +9356,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{browser} connected'**
   String focusWebsiteConnected(String browser);
+
+  /// No description provided for @settingsAndroidOverlayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Android floating timer'**
+  String get settingsAndroidOverlayTitle;
+
+  /// No description provided for @settingsAndroidOverlaySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a small timer above other apps.'**
+  String get settingsAndroidOverlaySubtitle;
+
+  /// No description provided for @settingsAndroidOverlayPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Open overlay permission'**
+  String get settingsAndroidOverlayPermission;
 }
 
 class _AppLocalizationsDelegate

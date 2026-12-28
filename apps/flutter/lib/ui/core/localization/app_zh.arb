@@ -1733,5 +1733,8 @@
   "focusWebsiteSetupError": "无法打开浏览器设置。请重试。",
   "focusWebsiteSafariSettings": "打开 Safari 设置",
   "focusWebsiteApplied": "正在 {browser} 中屏蔽网站",
-  "focusWebsiteConnected": "{browser} 已连接"
+  "focusWebsiteConnected": "{browser} 已连接",
+  "settingsAndroidOverlayTitle": "Android 悬浮计时器",
+  "settingsAndroidOverlaySubtitle": "在其他应用上方显示小型计时器。",
+  "settingsAndroidOverlayPermission": "打开悬浮窗权限"
 }

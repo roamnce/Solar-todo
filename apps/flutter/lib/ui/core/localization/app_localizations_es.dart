@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5466,4 +5467,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser conectado';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Temporizador flotante de Android';
+
+  @override
+  String get settingsAndroidOverlaySubtitle =>
+      'Mostrar un temporizador pequeño sobre otras aplicaciones.';
+
+  @override
+  String get settingsAndroidOverlayPermission =>
+      'Abrir permiso de superposición';
 }

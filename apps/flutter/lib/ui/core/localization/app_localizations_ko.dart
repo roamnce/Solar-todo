@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5274,4 +5275,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser 연결됨';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Android 플로팅 타이머';
+
+  @override
+  String get settingsAndroidOverlaySubtitle => '다른 앱 위에 작은 타이머를 표시합니다.';
+
+  @override
+  String get settingsAndroidOverlayPermission => '오버레이 권한 열기';
 }

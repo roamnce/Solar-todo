@@ -2764,5 +2764,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "settingsAndroidOverlayTitle": "Android floating timer",
+  "settingsAndroidOverlaySubtitle": "Show a small timer above other apps.",
+  "settingsAndroidOverlayPermission": "Open overlay permission"
 }

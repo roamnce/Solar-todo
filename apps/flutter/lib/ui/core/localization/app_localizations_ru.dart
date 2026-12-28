@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5460,4 +5461,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser подключён';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Плавающий таймер Android';
+
+  @override
+  String get settingsAndroidOverlaySubtitle =>
+      'Показывать небольшой таймер поверх других приложений.';
+
+  @override
+  String get settingsAndroidOverlayPermission =>
+      'Открыть разрешение на отображение поверх окон';
 }

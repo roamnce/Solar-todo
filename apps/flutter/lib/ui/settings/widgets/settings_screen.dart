@@ -45,6 +45,7 @@ import 'package:pomodoist/ui/settings/view_models/auth_view_model.dart';
 import 'package:pomodoist/ui/settings/widgets/task_list_settings.dart';
 import 'package:pomodoist/ui/settings/widgets/date_format_settings.dart';
 import 'package:pomodoist/ui/settings/widgets/focus_sound_settings.dart';
+import 'package:pomodoist/ui/settings/widgets/android_focus_overlay_settings.dart';
 import 'package:pomodoist/ui/onboarding/view_models/learning_tour_view_model.dart';
 export 'package:pomodoist/ui/settings/widgets/login_screen.dart';
 export 'package:pomodoist/ui/settings/widgets/register_screen.dart';
@@ -432,6 +433,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                         saveSetting(context, viewModel.setCelebration(value)),
                   ),
                 ),
+                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+                  const AndroidFocusOverlaySettings(),
                 const DistractionSettings(),
                 FocusSoundSettings(
                   active: _navigation.selected == SettingsSection.tasksFocus,

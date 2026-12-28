@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5478,6 +5479,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser ligado';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Temporizador flutuante do Android';
+
+  @override
+  String get settingsAndroidOverlaySubtitle =>
+      'Mostrar um temporizador pequeno sobre outros aplicativos.';
+
+  @override
+  String get settingsAndroidOverlayPermission =>
+      'Abrir permissão de sobreposição';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -7271,4 +7283,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String focusWebsiteConnected(String browser) {
     return '$browser conectado';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Temporizador flutuante do Android';
+
+  @override
+  String get settingsAndroidOverlaySubtitle =>
+      'Mostrar um temporizador pequeno sobre outros aplicativos.';
+
+  @override
+  String get settingsAndroidOverlayPermission =>
+      'Abrir permissão de sobreposição';
 }

@@ -2344,5 +2344,8 @@
   "focusWebsiteSetupError": "ブラウザの設定を開けませんでした。もう一度お試しください。",
   "focusWebsiteSafariSettings": "Safariの設定を開く",
   "focusWebsiteApplied": "{browser}でブロック中",
-  "focusWebsiteConnected": "{browser}に接続済み"
+  "focusWebsiteConnected": "{browser}に接続済み",
+  "settingsAndroidOverlayTitle": "Android フローティングタイマー",
+  "settingsAndroidOverlaySubtitle": "他のアプリの上に小さなタイマーを表示します。",
+  "settingsAndroidOverlayPermission": "オーバーレイ権限を開く"
 }

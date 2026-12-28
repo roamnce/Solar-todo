@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pomodoist/config/focus_dependencies.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/data/services/platform/android_focus_timer_bridge.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
@@ -35,6 +36,7 @@ class AndroidFocusTimerController {
   Future<void>? _ready;
   Future<void> _syncChain = Future<void>.value();
   bool _disposed = false;
+  static const _overlayPreferenceKey = 'focus.androidOverlayEnabled';
 
   Future<void> sync() {
     final next = _syncChain.then((_) => _syncCurrent());
@@ -85,16 +87,30 @@ class AndroidFocusTimerController {
 
   bool _overlayEnabled = false;
 
-  Future<bool> canDrawOverlays() => _bridge.canDrawOverlays();
+  bool get overlayEnabled => _overlayEnabled;
 
-  Future<void> openOverlaySettings() => _bridge.openOverlaySettings();
+  Future<bool> canDrawOverlays() async {
+    await (_ready ??= _initialize());
+    return _bridge.canDrawOverlays();
+  }
+
+  Future<void> openOverlaySettings() async {
+    await (_ready ??= _initialize());
+    await _bridge.openOverlaySettings();
+  }
 
   Future<void> setOverlayEnabled(bool enabled) async {
     _overlayEnabled = enabled && await canDrawOverlays();
+    final preferences = await _ref.read(sharedPreferencesProvider.future);
+    await preferences?.setBool(_overlayPreferenceKey, _overlayEnabled);
     await sync();
   }
 
-  Future<void> _initialize() => _bridge.initialize(_handleAction);
+  Future<void> _initialize() async {
+    await _bridge.initialize(_handleAction);
+    final preferences = await _ref.read(sharedPreferencesProvider.future);
+    _overlayEnabled = preferences?.getBool(_overlayPreferenceKey) ?? false;
+  }
 
   Future<void> _handleAction(String action) async {
     final repository = _ref.read(focusRepositoryProvider);

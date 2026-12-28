@@ -583,5 +583,8 @@
   "focusWebsiteSetupError": "Não foi possível abrir a configuração do navegador. Tente novamente.",
   "focusWebsiteSafariSettings": "Abrir ajustes do Safari",
   "focusWebsiteApplied": "Bloqueio no {browser}",
-  "focusWebsiteConnected": "{browser} conectado"
+  "focusWebsiteConnected": "{browser} conectado",
+  "settingsAndroidOverlayTitle": "Temporizador flutuante do Android",
+  "settingsAndroidOverlaySubtitle": "Mostrar um temporizador pequeno sobre outros aplicativos.",
+  "settingsAndroidOverlayPermission": "Abrir permissão de sobreposição"
 }

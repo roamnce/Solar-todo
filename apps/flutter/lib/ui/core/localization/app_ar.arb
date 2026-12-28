@@ -1733,5 +1733,8 @@
   "focusWebsiteSetupError": "تعذّر فتح إعداد المتصفح. حاول مجددًا.",
   "focusWebsiteSafariSettings": "فتح إعدادات Safari",
   "focusWebsiteApplied": "الحظر مفعّل في {browser}",
-  "focusWebsiteConnected": "{browser} متصل"
+  "focusWebsiteConnected": "{browser} متصل",
+  "settingsAndroidOverlayTitle": "مؤقت Android العائم",
+  "settingsAndroidOverlaySubtitle": "عرض مؤقت صغير فوق التطبيقات الأخرى.",
+  "settingsAndroidOverlayPermission": "فتح إذن الظهور فوق التطبيقات"
 }

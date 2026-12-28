@@ -2344,5 +2344,8 @@
   "focusWebsiteSetupError": "브라우저 설정을 열 수 없습니다. 다시 시도하세요.",
   "focusWebsiteSafariSettings": "Safari 설정 열기",
   "focusWebsiteApplied": "{browser}에서 차단 중",
-  "focusWebsiteConnected": "{browser} 연결됨"
+  "focusWebsiteConnected": "{browser} 연결됨",
+  "settingsAndroidOverlayTitle": "Android 플로팅 타이머",
+  "settingsAndroidOverlaySubtitle": "다른 앱 위에 작은 타이머를 표시합니다.",
+  "settingsAndroidOverlayPermission": "오버레이 권한 열기"
 }

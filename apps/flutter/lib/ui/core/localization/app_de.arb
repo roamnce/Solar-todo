@@ -1733,5 +1733,8 @@
   "focusWebsiteSetupError": "Die Browser-Einrichtung konnte nicht geöffnet werden. Versuche es erneut.",
   "focusWebsiteSafariSettings": "Safari-Einstellungen öffnen",
   "focusWebsiteApplied": "Blockierung in {browser}",
-  "focusWebsiteConnected": "{browser} verbunden"
+  "focusWebsiteConnected": "{browser} verbunden",
+  "settingsAndroidOverlayTitle": "Schwebender Android-Timer",
+  "settingsAndroidOverlaySubtitle": "Kleinen Timer über anderen Apps anzeigen.",
+  "settingsAndroidOverlayPermission": "Overlay-Berechtigung öffnen"
 }

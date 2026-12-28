@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5350,4 +5351,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser متصل';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'مؤقت Android العائم';
+
+  @override
+  String get settingsAndroidOverlaySubtitle =>
+      'عرض مؤقت صغير فوق التطبيقات الأخرى.';
+
+  @override
+  String get settingsAndroidOverlayPermission => 'فتح إذن الظهور فوق التطبيقات';
 }

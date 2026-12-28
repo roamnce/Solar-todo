@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3425,8 +3426,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'duplicateKey': 'Doppelter Schlüssel „$value“.',
       'parentCycle': 'parent_key-Verweise bilden einen Zyklus.',
       'missingParent': 'parent_key „$value“ existiert nicht.',
-      'childProject':
-          'Eine Unteraufgabe muss zum selben Projekt wie ihre übergeordnete Aufgabe gehören.',
+      'childProject': 'Eine Unteraufgabe muss zum selben Projekt wie ihre übergeordnete Aufgabe gehören.',
       'other': 'Die Datei konnte nicht importiert werden.',
     });
     return '$_temp0';
@@ -5472,4 +5472,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser verbunden';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Schwebender Android-Timer';
+
+  @override
+  String get settingsAndroidOverlaySubtitle =>
+      'Kleinen Timer über anderen Apps anzeigen.';
+
+  @override
+  String get settingsAndroidOverlayPermission => 'Overlay-Berechtigung öffnen';
 }

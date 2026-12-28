@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5477,4 +5478,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser connecté';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Minuteur flottant Android';
+
+  @override
+  String get settingsAndroidOverlaySubtitle =>
+      'Afficher un petit minuteur au-dessus des autres applications.';
+
+  @override
+  String get settingsAndroidOverlayPermission =>
+      'Ouvrir l’autorisation de superposition';
 }

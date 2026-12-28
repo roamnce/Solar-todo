@@ -1733,5 +1733,8 @@
   "focusWebsiteSetupError": "Не удалось открыть настройку браузера. Повторите попытку.",
   "focusWebsiteSafariSettings": "Открыть настройки Safari",
   "focusWebsiteApplied": "Блокировка в {browser}",
-  "focusWebsiteConnected": "{browser} подключён"
+  "focusWebsiteConnected": "{browser} подключён",
+  "settingsAndroidOverlayTitle": "Плавающий таймер Android",
+  "settingsAndroidOverlaySubtitle": "Показывать небольшой таймер поверх других приложений.",
+  "settingsAndroidOverlayPermission": "Открыть разрешение на отображение поверх окон"
 }

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5159,4 +5160,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser 已连接';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Android 悬浮计时器';
+
+  @override
+  String get settingsAndroidOverlaySubtitle => '在其他应用上方显示小型计时器。';
+
+  @override
+  String get settingsAndroidOverlayPermission => '打开悬浮窗权限';
 }

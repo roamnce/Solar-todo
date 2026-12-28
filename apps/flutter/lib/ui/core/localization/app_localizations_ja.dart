@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5259,4 +5260,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browserに接続済み';
   }
+
+  @override
+  String get settingsAndroidOverlayTitle => 'Android フローティングタイマー';
+
+  @override
+  String get settingsAndroidOverlaySubtitle => '他のアプリの上に小さなタイマーを表示します。';
+
+  @override
+  String get settingsAndroidOverlayPermission => 'オーバーレイ権限を開く';
 }
