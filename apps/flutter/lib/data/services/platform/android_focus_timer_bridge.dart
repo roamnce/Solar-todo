@@ -10,6 +10,8 @@ class AndroidFocusTimerSnapshot {
     required this.paused,
     required this.remainingSeconds,
     required this.cycle,
+    this.plannedSeconds = 0,
+    this.style = 'radial',
     this.overlayEnabled = false,
   });
 
@@ -21,6 +23,8 @@ class AndroidFocusTimerSnapshot {
   final bool paused;
   final int remainingSeconds;
   final int cycle;
+  final int plannedSeconds;
+  final String style;
   final bool overlayEnabled;
 
   Map<String, Object?> toMap() => {
@@ -31,7 +35,9 @@ class AndroidFocusTimerSnapshot {
     'targetEndAt': targetEndAt?.toUtc().millisecondsSinceEpoch,
     'paused': paused,
     'remainingSeconds': remainingSeconds,
+    'plannedSeconds': plannedSeconds,
     'cycle': cycle,
+    'style': style,
     'overlayEnabled': overlayEnabled,
   };
 }

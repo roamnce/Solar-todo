@@ -78,6 +78,8 @@ class FocusTimerService : Service() {
                 targetEndAt = value.targetEndAt,
                 paused = value.paused,
                 remainingSeconds = value.remainingSeconds,
+                plannedSeconds = value.plannedSeconds,
+                style = value.style,
             ),
         )
     }
@@ -234,7 +236,9 @@ class FocusTimerService : Service() {
                 .putExtra("targetEndAt", (values["targetEndAt"] as? Number)?.toLong() ?: 0L)
                 .putExtra("paused", values["paused"] as? Boolean ?: false)
                 .putExtra("remainingSeconds", (values["remainingSeconds"] as? Number)?.toInt() ?: 0)
+                .putExtra("plannedSeconds", (values["plannedSeconds"] as? Number)?.toInt() ?: 0)
                 .putExtra("cycle", (values["cycle"] as? Number)?.toInt() ?: 0)
+                .putExtra("style", values["style"] as? String ?: "radial")
                 .putExtra("overlayEnabled", values["overlayEnabled"] as? Boolean ?: false)
             ContextCompat.startForegroundService(context, intent)
         }
@@ -267,7 +271,9 @@ class FocusTimerService : Service() {
         val targetEndAt: Long?,
         val paused: Boolean,
         val remainingSeconds: Int,
+        val plannedSeconds: Int,
         val cycle: Int,
+        val style: String,
         val overlayEnabled: Boolean,
     ) {
         fun toJson() = JSONObject().apply {
@@ -278,7 +284,9 @@ class FocusTimerService : Service() {
             put("targetEndAt", targetEndAt ?: JSONObject.NULL)
             put("paused", paused)
             put("remainingSeconds", remainingSeconds)
+            put("plannedSeconds", plannedSeconds)
             put("cycle", cycle)
+            put("style", style)
             put("overlayEnabled", overlayEnabled)
         }
 
@@ -291,7 +299,9 @@ class FocusTimerService : Service() {
                 targetEndAt = intent.getLongExtra("targetEndAt", 0L).takeIf { it > 0 },
                 paused = intent.getBooleanExtra("paused", false),
                 remainingSeconds = intent.getIntExtra("remainingSeconds", 0),
+                plannedSeconds = intent.getIntExtra("plannedSeconds", 0),
                 cycle = intent.getIntExtra("cycle", 0),
+                style = intent.getStringExtra("style") ?: "radial",
                 overlayEnabled = intent.getBooleanExtra("overlayEnabled", false),
             )
 
@@ -305,7 +315,9 @@ class FocusTimerService : Service() {
                 targetEndAt = if (json.isNull("targetEndAt")) null else json.optLong("targetEndAt"),
                 paused = json.optBoolean("paused", false),
                 remainingSeconds = json.optInt("remainingSeconds", 0),
+                plannedSeconds = json.optInt("plannedSeconds", 0),
                 cycle = json.optInt("cycle", 0),
+                style = json.optString("style", "radial"),
                 overlayEnabled = json.optBoolean("overlayEnabled", false),
             )
         }

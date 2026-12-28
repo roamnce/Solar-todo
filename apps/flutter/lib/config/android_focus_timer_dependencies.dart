@@ -26,6 +26,10 @@ final androidFocusTimerRuntimeProvider = Provider<void>((ref) {
     (_, _) => unawaited(controller.sync()),
     fireImmediately: true,
   );
+  ref.listen(
+    focusTimerVisualStyleProvider,
+    (_, _) => unawaited(controller.sync()),
+  );
 });
 
 class AndroidFocusTimerController {
@@ -63,6 +67,9 @@ class AndroidFocusTimerController {
     final remainingSeconds = (remaining?.inSeconds ?? interval.plannedSeconds)
         .clamp(0, 1 << 31)
         .toInt();
+    final style = _ref.read(focusTimerVisualStyleProvider).storageValue == 'bar'
+        ? 'capsule'
+        : 'radial';
     final targetEndAt = interval.status == 'running'
         ? interval.startedAt.toUtc().add(
             Duration(
@@ -80,6 +87,8 @@ class AndroidFocusTimerController {
         paused: interval.status == 'paused',
         remainingSeconds: remainingSeconds,
         cycle: interval.sequenceNumber,
+        plannedSeconds: interval.plannedSeconds,
+        style: style,
         overlayEnabled: _overlayEnabled,
       ),
     );

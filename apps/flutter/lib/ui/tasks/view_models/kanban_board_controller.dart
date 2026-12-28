@@ -35,9 +35,12 @@ Map<String, List<KanbanCard>> filterKanbanCards(
 KanbanBoardController createKanbanBoardController(WidgetRef ref) =>
     KanbanBoardController(ref.read(kanbanRepositoryProvider));
 
-final kanbanScreenBoardProvider = StreamProvider.autoDispose(
-  (ref) => ref.watch(kanbanRepositoryProvider).watchBoard(),
-);
+final kanbanScreenBoardProvider = StreamProvider.autoDispose
+    .family<KanbanBoardSnapshot, String?>((ref, projectId) {
+      return ref
+          .watch(kanbanRepositoryProvider)
+          .watchBoard(projectId: projectId);
+    });
 
 final kanbanSelectedProjectsProvider = Provider.autoDispose
     .family<List<ProjectItem>, KanbanBoardSnapshot>((ref, board) {
@@ -46,6 +49,48 @@ final kanbanSelectedProjectsProvider = Provider.autoDispose
         board.availableProjects.where((project) => ids.contains(project.id)),
       );
     });
+
+String projectKanbanUnassignedStatusId(String projectId) =>
+    'project-kanban-unassigned:$projectId';
+
+KanbanBoardSnapshot projectKanbanSnapshot(
+  KanbanBoardSnapshot board,
+  String projectId,
+) {
+  final unassignedId = projectKanbanUnassignedStatusId(projectId);
+  final customStatuses = board.statuses
+      .where((status) => status.systemKey == null)
+      .toList(growable: false);
+  final unassigned = KanbanStatus(
+    id: unassignedId,
+    userId: board.settings.userId,
+    name: 'Unassigned',
+    orderKey: '',
+    createdAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+    updatedAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+  );
+  final cardsByStatusId = <String, List<KanbanCard>>{
+    for (final status in customStatuses)
+      status.id: board.cardsForStatus(status.id),
+    unassignedId: [
+      for (final status in board.statuses)
+        if (status.systemKey != null) ...board.cardsForStatus(status.id),
+    ],
+  };
+  final visibleStatuses = [unassigned, ...customStatuses];
+  final focusedStatusId = customStatuses.any(
+    (status) => status.id == board.focusedStatusId,
+  )
+      ? board.focusedStatusId
+      : unassignedId;
+  return KanbanBoardSnapshot(
+    statuses: visibleStatuses,
+    settings: board.settings,
+    focusedStatusId: focusedStatusId,
+    availableProjects: board.availableProjects,
+    cardsByStatusId: cardsByStatusId,
+  );
+}
 
 final kanbanActiveFocusTaskIdProvider = Provider.autoDispose(
   (ref) => ref.watch(activeFocusRunProvider).value?.taskId,
@@ -179,6 +224,8 @@ class KanbanBoardController extends ChangeNotifier {
   Future<void> moveTask(
     String taskId, {
     required String statusId,
+    String? projectId,
+    String? persistedStatusId,
     int? targetIndex,
   }) async {
     final token = (_tokens[taskId] ?? 0) + 1;
@@ -192,7 +239,8 @@ class KanbanBoardController extends ChangeNotifier {
     try {
       (await _repository.moveTask(
         taskId,
-        statusId: statusId,
+        statusId: persistedStatusId ?? statusId,
+        projectId: projectId,
         targetIndex: targetIndex,
       )).getOrThrow();
     } catch (_) {

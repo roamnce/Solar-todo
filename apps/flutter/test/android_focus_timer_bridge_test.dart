@@ -31,7 +31,9 @@ void main() {
       'targetEndAt': DateTime.utc(2026, 12, 28, 12, 30).millisecondsSinceEpoch,
       'paused': false,
       'remainingSeconds': 900,
+      'plannedSeconds': 0,
       'cycle': 2,
+      'style': 'radial',
       'overlayEnabled': false,
     });
   });
@@ -86,7 +88,9 @@ void main() {
       'targetEndAt': null,
       'paused': true,
       'remainingSeconds': 120,
+      'plannedSeconds': 0,
       'cycle': 3,
+      'style': 'radial',
       'overlayEnabled': false,
     });
   });

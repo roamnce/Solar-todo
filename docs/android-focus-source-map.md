@@ -42,8 +42,9 @@ separate license and attribution decision.
    It sends `start`, `pause`, `resume`, `stop`, and `sync` commands and listens
    for native `pause`, `resume`, `stop`, and `open` actions.
 2. Serialize the active session as `runId`, `taskId`, `taskTitle`, `phase`,
-   `targetEndAt`, `paused`, `remainingSeconds`, `cycle`, and `overlayEnabled`.
-   Android renders this snapshot and does not create a second timer model.
+   `targetEndAt`, `paused`, `remainingSeconds`, `plannedSeconds`, `cycle`,
+   `style`, and `overlayEnabled`. Android renders this snapshot and does not
+   create a second timer model.
 3. Add a native foreground service that persists the latest snapshot in app
    preferences, renders an ongoing notification, and recovers from activity or
    process recreation by reading the persisted target timestamp.
@@ -51,8 +52,13 @@ separate license and attribution decision.
    association, interval accounting, pause/resume semantics, and completion.
    Native notification actions return through the bridge and invoke those same
    repository operations in Flutter when an engine is attached.
-5. Start with notification and recovery. Add overlay permission and window
-   behavior after the notification path has tests and device verification.
+5. The Android overlay is implemented in
+   `apps/flutter/android/app/src/main/kotlin/com/finchforge/pomodoist/FocusOverlay.kt`.
+   It keeps the foreground service and Flutter repository authoritative while
+   rendering a compact capsule or radial overlay, a 34dp edge dock, edge snap,
+   tap-to-expand, and the existing pause, resume, and stop actions.
 
-The first implementation slice intentionally excludes the floating window and
-does not change the Windows companion or Flutter Focus visuals.
+The overlay maps the existing Flutter Focus timer preference `bar` to the
+capsule presentation and `circle` to the radial presentation. It adds no
+second timer model and does not change the Windows companion or Flutter Focus
+screen visuals.

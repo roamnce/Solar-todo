@@ -44,20 +44,26 @@ class DriftKanbanRepository implements KanbanRepository {
   final KanbanLocalService _kanban;
 
   @override
-  Stream<KanbanBoardSnapshot> watchBoard() async* {
+  Stream<KanbanBoardSnapshot> watchBoard({String? projectId}) async* {
     await for (final _ in _kanban.watchBoardChanges()) {
-      yield await _loadSnapshot();
+      yield await _loadSnapshot(projectId: projectId);
     }
   }
 
   @override
-  Future<Result<String>> createStatus(String name, {String? color}) =>
+  Future<Result<String>> createStatus(
+    String name, {
+    String? color,
+    String? projectId,
+  }) =>
       Result.capture<String>(() async {
         final normalizedName = _normalizedName(name);
         await _db.ensureKanbanData();
         final settings = await _kanban.loadKanbanSettings();
         final selected = await _kanban.projectsByIds(
-          _decodeProjectIds(settings.selectedProjectIdsJson),
+          projectId == null
+              ? _decodeProjectIds(settings.selectedProjectIdsJson)
+              : [projectId],
         );
         final scopes = selected.map((row) => row.scopeId).toSet();
         final scopeId = scopes.length == 1 ? scopes.single : null;
@@ -285,6 +291,7 @@ class DriftKanbanRepository implements KanbanRepository {
   Future<Result<void>> moveTask(
     String taskId, {
     required String statusId,
+    String? projectId,
     int? targetIndex,
   }) => Result.capture<void>(() async {
     await _db.ensureKanbanData();
@@ -322,6 +329,7 @@ class DriftKanbanRepository implements KanbanRepository {
         await _reorderTask(
           task,
           statusIds: columnStatusIds,
+          projectId: projectId,
           targetIndex: targetIndex,
           now: now,
         );
@@ -329,7 +337,7 @@ class DriftKanbanRepository implements KanbanRepository {
     });
   });
 
-  Future<KanbanBoardSnapshot> _loadSnapshot() async {
+  Future<KanbanBoardSnapshot> _loadSnapshot({String? projectId}) async {
     final shared = {
       for (final row in await _kanban.loadSharedScopes())
         row.id: SharedScope.fromJson(jsonDecode(row.dataJson)),
@@ -337,7 +345,19 @@ class DriftKanbanRepository implements KanbanRepository {
     final activeStatusRows = await _activeStatusRows(all: true);
     final projectRows = await _kanban.activeProjects();
     final settings = _mapSettings(await _kanban.loadKanbanSettings());
-    final selectedProjectIds = settings.selectedProjectIds;
+    final selectedProjectIds = projectId == null
+        ? settings.selectedProjectIds
+        : [projectId];
+    final renderedSettings = projectId == null
+        ? settings
+        : KanbanSettings(
+            id: settings.id,
+            userId: settings.userId,
+            selectedProjectIds: selectedProjectIds,
+            focusStatusLabelId: settings.focusStatusLabelId,
+            createdAt: settings.createdAt,
+            updatedAt: settings.updatedAt,
+          );
     final selectedScopes = projectRows
         .where((row) => selectedProjectIds.contains(row.id))
         .map((row) => row.scopeId)
@@ -452,7 +472,7 @@ class DriftKanbanRepository implements KanbanRepository {
 
     return KanbanBoardSnapshot(
       statuses: statusRows.map(_mapStatus),
-      settings: settings,
+      settings: renderedSettings,
       focusedStatusId: focusedStatusId,
       availableProjects: projectRows.map(
         (row) => _mapProject(row, scope: shared[row.scopeId]),
@@ -464,13 +484,14 @@ class DriftKanbanRepository implements KanbanRepository {
   Future<void> _reorderTask(
     db_schema.TaskRow task, {
     required Set<String> statusIds,
+    String? projectId,
     required int? targetIndex,
     required DateTime now,
   }) async {
     final settings = await _kanban.loadKanbanSettings();
-    final selectedProjectIds = _decodeProjectIds(
-      settings.selectedProjectIdsJson,
-    ).toSet();
+    final selectedProjectIds = projectId == null
+        ? _decodeProjectIds(settings.selectedProjectIdsJson).toSet()
+        : {projectId};
     final links = await _kanban.statusLinksForStatuses(statusIds);
     final taskIds = links.map((link) => link.taskId).toSet();
     final rows = await _kanban.openTasksForReorder(

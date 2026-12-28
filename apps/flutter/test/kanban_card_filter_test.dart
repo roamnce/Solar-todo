@@ -51,6 +51,56 @@ void main() {
     expect(filterKanbanCards(cards, '  '), same(cards));
   });
 
+  test('project boards expose custom groups and keep system statuses unassigned', () {
+    final now = DateTime.utc(2026);
+    final custom = KanbanStatus(
+      id: 'status-408',
+      userId: 'user',
+      name: '408',
+      orderKey: '2',
+      createdAt: now,
+      updatedAt: now,
+    );
+    final todo = KanbanStatus(
+      id: 'todo',
+      userId: 'user',
+      name: 'To do',
+      orderKey: '1',
+      systemKey: KanbanSystemKey.todo,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final board = KanbanBoardSnapshot(
+      statuses: [todo, custom],
+      settings: KanbanSettings(
+        id: 'settings',
+        userId: 'user',
+        selectedProjectIds: ['project-1'],
+        focusStatusLabelId: todo.id,
+        createdAt: now,
+        updatedAt: now,
+      ),
+      focusedStatusId: todo.id,
+      availableProjects: [_card('a', content: 'A', projectName: 'Project').project],
+      cardsByStatusId: {
+        todo.id: [_card('a', content: 'A', projectName: 'Project')],
+        custom.id: [_card('b', content: 'B', projectName: 'Project')],
+      },
+    );
+
+    final scoped = projectKanbanSnapshot(board, 'project-1');
+
+    expect(scoped.statuses.map((status) => status.name), ['Unassigned', '408']);
+    expect(
+      scoped.cardsForStatus(projectKanbanUnassignedStatusId('project-1'))
+          .single
+          .task
+          .id,
+      'a',
+    );
+    expect(scoped.cardsForStatus(custom.id).single.task.id, 'b');
+  });
+
   test('filters by content and by raw or localized project name', () {
     final cards = {
       'todo': [

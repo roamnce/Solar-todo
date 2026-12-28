@@ -9,7 +9,6 @@ import 'package:pomodoist/ui/core/widgets/compact_shell_title.dart';
 import 'package:pomodoist/ui/planning/widgets/today_screen.dart'
     show TodayOptionsButton, TodayShellTitle;
 
-import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
 import 'package:pomodoist/ui/tasks/view_models/project_view_model.dart';
 import 'dart:async';
 import 'package:pomodoist/utils/startup_diagnostics.dart';
@@ -22,8 +21,7 @@ import 'package:pomodoist/ui/core/widgets/bottom_navigation_editor.dart';
 import 'package:pomodoist/domain/models/settings/bottom_navigation_preferences.dart';
 import 'package:pomodoist/ui/settings/view_models/bottom_navigation_view_model.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
-import 'package:shadcn_ui/shadcn_ui.dart'
-    show LucideIcons, ShadButton, ShadContextMenuItem;
+import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons, ShadButton;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -33,13 +31,6 @@ import 'package:pomodoist/ui/productivity/widgets/achievement_announcements.dart
 import 'package:pomodoist/ui/focus/widgets/focus_completion_celebration.dart';
 import 'package:pomodoist/ui/focus/view_models/focus_view_model.dart';
 import 'package:pomodoist/ui/core/widgets/action_feedback.dart';
-import 'package:pomodoist/domain/models/tasks/task_models.dart';
-import 'package:pomodoist/ui/collaboration/widgets/shared_project_badge.dart';
-import 'package:pomodoist/domain/use_cases/tasks/project_list_data.dart';
-import 'package:pomodoist/ui/tasks/widgets/create_project_dialog.dart';
-import 'package:pomodoist/ui/tasks/widgets/project_context_menu.dart';
-import 'package:pomodoist/ui/tasks/widgets/project_tree_controls.dart';
-import 'package:pomodoist/ui/tasks/widgets/project_icon.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_search_palette.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_dialog.dart';
 export 'package:pomodoist/ui/tasks/widgets/quick_add_dialog.dart'
@@ -55,7 +46,6 @@ import 'package:pomodoist/ui/settings/view_models/theme_settings_view_model.dart
 import 'package:pomodoist/ui/core/themes/theme_background.dart';
 import 'package:pomodoist/ui/core/themes/macos_glass.dart';
 import 'package:pomodoist/ui/core/widgets/mini_focus_player.dart';
-import 'package:pomodoist/ui/core/widgets/app_context_menu_region.dart';
 import 'package:pomodoist/ui/core/widgets/task_details_host.dart';
 import 'package:pomodoist/ui/pomo/widgets/pomo_toggle_button.dart';
 import 'package:pomodoist/ui/habits/widgets/habit_editor.dart';
@@ -72,7 +62,6 @@ const double _wideSidebarMaxWidth = 380;
 const double _wideSidebarCollapseThreshold = 180;
 const double _wideSidebarResizeHandleWidth = 12;
 const double _wideSidebarEdgeHandleWidth = 16;
-const double _sidebarProjectToggleWidth = 48;
 const double _shellTopBarHeight = 52;
 const Duration _wideSidebarAnimationDuration = AppMotion.panel;
 const Curve _wideSidebarAnimationCurve = Curves.easeOutCubic;
@@ -1334,22 +1323,6 @@ class _TodoistSidebar extends ConsumerStatefulWidget {
 }
 
 class _TodoistSidebarState extends ConsumerState<_TodoistSidebar> {
-  bool _projectsExpanded = true;
-  final _projectTree = ProjectTreeController();
-  void _treeChanged() => setState(() {});
-
-  @override
-  void initState() {
-    super.initState();
-    _projectTree.addListener(_treeChanged);
-  }
-
-  @override
-  void dispose() {
-    _projectTree.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -1371,8 +1344,6 @@ class _TodoistSidebarState extends ConsumerState<_TodoistSidebar> {
             projectTaskCounts: {},
           );
     final displayName = _displayName(context, sidebar.displayName);
-    final projects = sidebar.projects;
-    final projectTaskCounts = sidebar.projectTaskCounts;
     final counts = <String, int>{
       if (widget.dataReady) ...{
         '/inbox': sidebar.inboxCount,
@@ -1494,11 +1465,15 @@ class _TodoistSidebarState extends ConsumerState<_TodoistSidebar> {
                     child: ListView(
                       padding: EdgeInsets.zero,
                       children: [
-                        groupLabel(l10n.sidebarDaily),
+                        groupLabel(_tasksModuleLabel(context)),
                         for (final path in [
                           '/inbox',
                           '/today',
                           '/upcoming',
+                        ])
+                          destinationTile(path),
+                        groupLabel(l10n.navFocus),
+                        for (final path in [
                           '/focus',
                           if (ref.watch(blockingAvailableProvider)) '/blocking',
                           '/habits',
@@ -1512,101 +1487,6 @@ class _TodoistSidebarState extends ConsumerState<_TodoistSidebar> {
                           '/priority-matrix',
                         ])
                           destinationTile(path),
-                        const SizedBox(height: 20),
-                        LearningTourAnchor(
-                          id: LearningTourAnchorId.projectsDesktop,
-                          child: _ProjectsHeader(
-                            expanded: _projectsExpanded,
-                            selected: widget.location == '/projects',
-                            onTitleTap: () =>
-                                widget.onDestinationSelected('/projects'),
-                            onToggle: () => setState(
-                              () => _projectsExpanded = !_projectsExpanded,
-                            ),
-                            onAdd: widget.dataReady
-                                ? () => showCreateProjectDialog(context)
-                                : null,
-                          ),
-                        ),
-                        if (_projectsExpanded) ...[
-                          const SizedBox(height: 6),
-                          projects.when(
-                            data: (items) {
-                              final visibleProjects = items
-                                  .where(
-                                    (project) =>
-                                        project.id != inboxProjectId &&
-                                        !project.isArchived,
-                                  )
-                                  .toList();
-                              if (visibleProjects.isEmpty) {
-                                return Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
-                                  ),
-                                  child: Text(
-                                    l10n.noProjects,
-                                    style: textTheme.bodySmall?.copyWith(
-                                      color: colors.mutedText,
-                                    ),
-                                  ),
-                                );
-                              }
-                              final rows = projectRows(
-                                visibleProjects,
-                                collapsedIds: _projectTree.collapsedIds,
-                              );
-                              return ProjectTreeScope(
-                                controller: _projectTree,
-                                child: Column(
-                                  children: [
-                                    const ProjectTreeRootTarget(),
-                                    for (final row in rows)
-                                      ProjectTreeRow(
-                                        key: ValueKey(
-                                          'sidebar-tree-${row.project.id}',
-                                        ),
-                                        row: row,
-                                        toggleWidth: _sidebarProjectToggleWidth,
-                                        child: _SidebarProjectTile(
-                                          project: row.project,
-                                          count:
-                                              projectTaskCounts[row
-                                                  .project
-                                                  .id] ??
-                                              0,
-                                          selected:
-                                              widget.location ==
-                                              '/project/${row.project.id}',
-                                          onTap: () =>
-                                              widget.onDestinationSelected(
-                                                '/project/${row.project.id}',
-                                              ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              );
-                            },
-                            loading: () => const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 10),
-                              child: LinearProgressIndicator(minHeight: 2),
-                            ),
-                            error: (error, stackTrace) => Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              child: Text(
-                                l10n.projectsUnavailableShort,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: colors.mutedText,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
                         footer,
                       ],
                     ),
@@ -1738,83 +1618,6 @@ class _AddTaskTile extends StatelessWidget {
   }
 }
 
-class _ProjectsHeader extends StatelessWidget {
-  const _ProjectsHeader({
-    required this.expanded,
-    required this.selected,
-    required this.onTitleTap,
-    required this.onToggle,
-    required this.onAdd,
-  });
-
-  final bool expanded;
-  final bool selected;
-  final VoidCallback onTitleTap;
-  final VoidCallback onToggle;
-  final VoidCallback? onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final foreground = selected ? colors.accent : colors.secondaryText;
-    final l10n = context.l10n;
-    return Row(
-      children: [
-        Expanded(
-          child: AppContextMenuRegion(
-            items: [
-              ShadContextMenuItem(
-                leading: const Icon(LucideIcons.folderPlus, size: 16),
-                onPressed: onAdd,
-                child: Text(l10n.addProject),
-              ),
-            ],
-            child: Material(
-              color: selected ? colors.accentTint : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-              child: InkWell(
-                key: const Key('sidebar-projects-link'),
-                borderRadius: BorderRadius.circular(8),
-                onTap: onTitleTap,
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Text(
-                    l10n.navProjects,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        SizedBox(
-          width: _sidebarProjectToggleWidth,
-          child: IconButton(
-            key: const Key('sidebar-projects-toggle'),
-            tooltip: expanded ? l10n.collapseProjects : l10n.expandProjects,
-            onPressed: onToggle,
-            icon: Icon(
-              expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
-            ),
-            iconSize: 24,
-            style: IconButton.styleFrom(
-              foregroundColor: colors.secondaryText,
-              minimumSize: const Size(34, 34),
-              padding: EdgeInsets.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _SidebarDestinationTile extends StatelessWidget {
   const _SidebarDestinationTile({
     required this.destination,
@@ -1904,115 +1707,6 @@ class _SidebarDestinationTile extends StatelessWidget {
   }
 }
 
-class _SidebarProjectTile extends StatelessWidget {
-  const _SidebarProjectTile({
-    required this.project,
-    required this.selected,
-    required this.onTap,
-    required this.count,
-  });
-
-  final ProjectItem project;
-  final bool selected;
-  final VoidCallback onTap;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final foreground = selected ? colors.accent : colors.primaryText;
-    return ProjectContextMenu(
-      project: project,
-      child: Material(
-        key: ValueKey('sidebar-project-${project.id}'),
-        color: selected ? colors.accentTint : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: Row(
-              children: [
-                _SidebarProjectIcon(project: project, count: count),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          project.displayName(context.l10n),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: foreground,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      SharedProjectBadge(project: project),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SidebarProjectIcon extends StatelessWidget {
-  const _SidebarProjectIcon({required this.project, required this.count});
-
-  final ProjectItem project;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 34),
-      child: Stack(
-        children: [
-          ProjectIconView(project: project, size: 20),
-          if (count > 0)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 10, top: 12),
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: colors.surfaceHover,
-                  shape: const StadiumBorder(),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 3,
-                    vertical: 1,
-                  ),
-                  child: Text(
-                    '$count',
-                    semanticsLabel: context.l10n.upcomingTaskCount(count),
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: colors.primaryText,
-                      fontSize: 10,
-                      height: 1.1,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 List<_Destination> _desktopDestinations(BuildContext context) {
   final l10n = context.l10n;
   return [
@@ -2092,6 +1786,9 @@ List<_Destination> _desktopDestinations(BuildContext context) {
     ),
   ];
 }
+
+String _tasksModuleLabel(BuildContext context) =>
+    context.l10n.commandSearchTasks;
 
 class _Destination {
   const _Destination(this.label, this.path, this.icon, this.selectedIcon);

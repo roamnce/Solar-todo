@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/semantics.dart';
 
 import 'package:pomodoist/ui/core/localization/app_l10n.dart';
+import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/routing/task_detail_navigation.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/core/localization/formatters.dart';
@@ -37,6 +38,11 @@ const _columnGap = 12.0;
 
 String _statusDisplayName(BuildContext context, KanbanStatus status) {
   final l10n = context.l10n;
+  if (status.id.startsWith('project-kanban-unassigned:')) {
+    return Localizations.localeOf(context).languageCode == 'zh'
+        ? '未分组'
+        : 'Unassigned';
+  }
   return switch (status.systemKey) {
     KanbanSystemKey.backlog when status.name == 'Backlog' =>
       l10n.kanbanDefaultBacklog,
@@ -48,10 +54,22 @@ String _statusDisplayName(BuildContext context, KanbanStatus status) {
   };
 }
 
-class KanbanScreen extends ConsumerStatefulWidget {
-  const KanbanScreen({this.showMobileTitle = true, super.key});
+String _addGroupLabel(BuildContext context) =>
+    Localizations.localeOf(context).languageCode == 'zh'
+    ? '添加分组'
+    : 'Add group';
 
+class KanbanScreen extends ConsumerStatefulWidget {
+  const KanbanScreen({
+    this.projectId,
+    this.showMobileTitle = true,
+    this.showHeader = true,
+    super.key,
+  });
+
+  final String? projectId;
   final bool showMobileTitle;
+  final bool showHeader;
 
   @override
   ConsumerState<KanbanScreen> createState() => _KanbanScreenState();
@@ -65,6 +83,7 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
   bool _searchVisible = false;
   bool _hideDone = false;
   KanbanBoardSnapshot? _latestBoard;
+  KanbanBoardSnapshot? _rawBoard;
   TaskMotionController? _motion;
 
   @override
@@ -82,17 +101,22 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final boardValue = ref.watch(kanbanScreenBoardProvider);
-    final board = boardValue.value;
-    if (board == null) {
+    final boardValue = ref.watch(kanbanScreenBoardProvider(widget.projectId));
+    final sourceBoard = boardValue.value;
+    if (sourceBoard == null) {
       if (boardValue.hasError) {
         return _KanbanHardError(
           error: boardValue.error!,
-          onRetry: () => ref.invalidate(kanbanScreenBoardProvider),
+          onRetry: () =>
+              ref.invalidate(kanbanScreenBoardProvider(widget.projectId)),
         );
       }
       return const Center(child: CircularProgressIndicator());
     }
+    final board = widget.projectId == null
+        ? sourceBoard
+        : projectKanbanSnapshot(sourceBoard, widget.projectId!);
+    _rawBoard = sourceBoard;
     _latestBoard = board;
 
     final statuses = board.statuses
@@ -145,26 +169,31 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
                 bottom: false,
                 child: Column(
                   children: [
-                    _KanbanHeader(
-                      board: board,
-                      wide: wide,
-                      showMobileTitle: widget.showMobileTitle,
-                      searchVisible: _searchVisible,
-                      searchController: _searchController,
-                      hideDone: _hideDone,
-                      onToggleSearch: () =>
-                          setState(() => _searchVisible = !_searchVisible),
-                      onQueryChanged: (value) => setState(() => _query = value),
-                      onToggleDone: () =>
-                          setState(() => _hideDone = !_hideDone),
-                      onSelectProjects: () => _selectProjects(board),
-                      onAdd: backlogStatusId == null
-                          ? null
-                          : () => _openAddDialog(
-                              board,
-                              statusId: backlogStatusId,
-                            ),
-                    ),
+                    if (widget.showHeader)
+                      _KanbanHeader(
+                        board: board,
+                        wide: wide,
+                        showMobileTitle: widget.showMobileTitle,
+                        searchVisible: _searchVisible,
+                        searchController: _searchController,
+                        hideDone: _hideDone,
+                        onToggleSearch: () =>
+                            setState(() => _searchVisible = !_searchVisible),
+                        onQueryChanged: (value) =>
+                            setState(() => _query = value),
+                        onToggleDone: () =>
+                            setState(() => _hideDone = !_hideDone),
+                        onSelectProjects: () => _selectProjects(board),
+                        onCreateStatus: widget.projectId == null
+                            ? null
+                            : _createStatus,
+                        onAdd: backlogStatusId == null
+                            ? null
+                            : () => _openAddDialog(
+                                board,
+                                statusId: backlogStatusId,
+                              ),
+                      ),
                     if (boardValue.isLoading)
                       const LinearProgressIndicator(
                         key: Key('kanban-stale-loading'),
@@ -191,6 +220,8 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
                               onMove: _moveTask,
                               onOpen: _openTask,
                               onStartFocus: _startFocus,
+                              showAddStatus: widget.projectId != null,
+                              onCreateStatus: _createStatus,
                               onAdd: (status) =>
                                   _openAddDialog(board, statusId: status.id),
                             )
@@ -205,6 +236,8 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
                               onMove: _moveTask,
                               onOpen: _openTask,
                               onStartFocus: _startFocus,
+                              showAddStatus: widget.projectId != null,
+                              onCreateStatus: _createStatus,
                               onAdd: (status) =>
                                   _openAddDialog(board, statusId: status.id),
                             ),
@@ -239,6 +272,8 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
       await _controller.moveTask(
         taskId,
         statusId: statusId,
+        projectId: widget.projectId,
+        persistedStatusId: _persistedStatusId(statusId),
         targetIndex: targetIndex,
       );
       if (mounted) {
@@ -318,6 +353,49 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
     await setKanbanSelectedProjects(ref, selected);
   }
 
+  Future<void> _createStatus() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final controller = TextEditingController();
+        return AlertDialog(
+          title: Text(_addGroupLabel(dialogContext)),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(context.l10n.commonCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+              child: Text(context.l10n.commonSave),
+            ),
+          ],
+        );
+      },
+    );
+    final normalized = name?.trim() ?? '';
+    if (normalized.isEmpty || !mounted) return;
+    try {
+      (await ref.read(kanbanRepositoryProvider).createStatus(
+            normalized,
+            projectId: widget.projectId,
+          ))
+          .getOrThrow();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.kanbanCouldNotLoad(error))),
+        );
+      }
+    }
+  }
+
   Future<void> _openAddDialog(
     KanbanBoardSnapshot board, {
     required String statusId,
@@ -326,14 +404,28 @@ class _KanbanScreenState extends ConsumerState<KanbanScreen> {
     if (status.isDone) {
       return;
     }
+    final persistedStatusId = _persistedStatusId(statusId);
     final createdIds = await showDialog<List<String>>(
       context: context,
-      builder: (context) => _KanbanAddDialog(board: board, status: status),
+      builder: (context) => _KanbanAddDialog(
+        board: board,
+        status: status,
+        statusId: persistedStatusId,
+      ),
     );
     if (createdIds != null && createdIds.isNotEmpty) {
       _motion?.created(createdIds.toSet());
       await playHaptic(AppHapticCue.light);
     }
+  }
+
+  String _persistedStatusId(String statusId) {
+    if (!statusId.startsWith('project-kanban-unassigned:')) {
+      return statusId;
+    }
+    final raw = _rawBoard;
+    if (raw == null) return statusId;
+    return _backlogId(raw) ?? statusId;
   }
 }
 
@@ -383,6 +475,7 @@ class _KanbanHeader extends StatelessWidget {
     required this.onQueryChanged,
     required this.onToggleDone,
     required this.onSelectProjects,
+    required this.onCreateStatus,
     required this.onAdd,
   });
 
@@ -396,6 +489,7 @@ class _KanbanHeader extends StatelessWidget {
   final ValueChanged<String> onQueryChanged;
   final VoidCallback onToggleDone;
   final VoidCallback onSelectProjects;
+  final VoidCallback? onCreateStatus;
   final VoidCallback? onAdd;
 
   @override
@@ -426,6 +520,17 @@ class _KanbanHeader extends StatelessWidget {
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
+        if (onCreateStatus != null)
+          Tooltip(
+            message: _addGroupLabel(context),
+            child: ShadIconButton.outline(
+              key: const Key('kanban-add-status'),
+              onPressed: onCreateStatus,
+              icon: const Icon(LucideIcons.plus),
+              width: 40,
+              height: 40,
+            ),
+          ),
         _ProjectSelectorButton(board: board, onPressed: onSelectProjects),
         Tooltip(
           message: context.l10n.kanbanSearchTooltip,
@@ -547,6 +652,8 @@ class _DesktopKanbanBoard extends StatelessWidget {
     required this.onMove,
     required this.onOpen,
     required this.onStartFocus,
+    required this.showAddStatus,
+    required this.onCreateStatus,
     required this.onAdd,
   });
 
@@ -557,6 +664,8 @@ class _DesktopKanbanBoard extends StatelessWidget {
   final Future<void> Function(String, String, {int? targetIndex}) onMove;
   final ValueChanged<String> onOpen;
   final ValueChanged<KanbanCard> onStartFocus;
+  final bool showAddStatus;
+  final VoidCallback onCreateStatus;
   final ValueChanged<KanbanStatus> onAdd;
 
   @override
@@ -582,6 +691,13 @@ class _DesktopKanbanBoard extends StatelessWidget {
                     ? null
                     : () => onAdd(statuses[index]),
               ),
+            ),
+          ],
+          if (showAddStatus) ...[
+            if (statuses.isNotEmpty) const SizedBox(width: _columnGap),
+            SizedBox(
+              width: 184,
+              child: _KanbanAddStatusCard(onPressed: onCreateStatus),
             ),
           ],
         ],
@@ -702,6 +818,35 @@ class _KanbanStatusColumn extends StatelessWidget {
   }
 }
 
+class _KanbanAddStatusCard extends StatelessWidget {
+  const _KanbanAddStatusCard({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return OutlinedButton(
+      key: const Key('kanban-add-status-card'),
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(96),
+        foregroundColor: colors.secondaryText,
+        side: BorderSide(color: colors.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(LucideIcons.plus, size: 18),
+          const SizedBox(width: 6),
+          Text(_addGroupLabel(context)),
+        ],
+      ),
+    );
+  }
+}
+
 class _MobileKanbanBoard extends StatelessWidget {
   const _MobileKanbanBoard({
     required this.statuses,
@@ -713,6 +858,8 @@ class _MobileKanbanBoard extends StatelessWidget {
     required this.onMove,
     required this.onOpen,
     required this.onStartFocus,
+    required this.showAddStatus,
+    required this.onCreateStatus,
     required this.onAdd,
   });
 
@@ -725,6 +872,8 @@ class _MobileKanbanBoard extends StatelessWidget {
   final Future<void> Function(String, String, {int? targetIndex}) onMove;
   final ValueChanged<String> onOpen;
   final ValueChanged<KanbanCard> onStartFocus;
+  final bool showAddStatus;
+  final VoidCallback onCreateStatus;
   final ValueChanged<KanbanStatus> onAdd;
 
   @override
@@ -732,9 +881,12 @@ class _MobileKanbanBoard extends StatelessWidget {
     return ListView.separated(
       key: const Key('kanban-mobile-board'),
       padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 24),
-      itemCount: statuses.length,
+      itemCount: statuses.length + (showAddStatus ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
+        if (index == statuses.length) {
+          return _KanbanAddStatusCard(onPressed: onCreateStatus);
+        }
         final status = statuses[index];
         final cards = cardsByStatus[status.id] ?? const [];
         final expanded = status.id == expandedStatusId;
@@ -1536,10 +1688,15 @@ class _ProjectSelectionDialogState extends State<_ProjectSelectionDialog> {
 }
 
 class _KanbanAddDialog extends ConsumerStatefulWidget {
-  const _KanbanAddDialog({required this.board, required this.status});
+  const _KanbanAddDialog({
+    required this.board,
+    required this.status,
+    required this.statusId,
+  });
 
   final KanbanBoardSnapshot board;
   final KanbanStatus status;
+  final String statusId;
 
   @override
   ConsumerState<_KanbanAddDialog> createState() => _KanbanAddDialogState();
@@ -1623,7 +1780,7 @@ class _KanbanAddDialogState extends ConsumerState<_KanbanAddDialog> {
                 voiceButtonKey: const Key('kanban-add-voice'),
                 submitButtonKey: const Key('kanban-add-submit'),
                 projectId: _projectId,
-                kanbanStatusId: widget.status.id,
+                kanbanStatusId: widget.statusId,
                 onTaskCreated: (taskIds) => Navigator.of(context).pop(taskIds),
               ),
           ],

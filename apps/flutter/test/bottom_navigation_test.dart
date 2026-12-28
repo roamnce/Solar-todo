@@ -84,7 +84,7 @@ void main() {
     );
     expect(
       BottomNavigationPreferences.defaultDestinations,
-      isNot(contains(BottomNavigationDestination.habits)),
+      contains(BottomNavigationDestination.habits),
     );
   });
   test(
@@ -201,11 +201,13 @@ void main() {
       final defaults = BottomNavigationPreferences();
       expect(defaults.style, BottomNavigationStyle.soft);
       expect(defaults.destinations, [
-        BottomNavigationDestination.today,
-        BottomNavigationDestination.upcoming,
-        BottomNavigationDestination.focus,
-        BottomNavigationDestination.inbox,
+        BottomNavigationDestination.tasks,
         BottomNavigationDestination.projects,
+        BottomNavigationDestination.calendar,
+        BottomNavigationDestination.priorityMatrix,
+        BottomNavigationDestination.focus,
+        BottomNavigationDestination.habits,
+        BottomNavigationDestination.settings,
       ]);
       expect(
         BottomNavigationPreferences.decode(null).destinations,
@@ -242,6 +244,7 @@ void main() {
         'today',
         'inbox',
         'reports',
+        'search',
       ]);
       expect(
         BottomNavigationPreferences.decode(restored.encode()).destinations,
@@ -251,7 +254,7 @@ void main() {
   );
 
   test(
-    'edits enforce five unique destinations and preserve the original draft',
+    'edits enforce seven unique destinations and preserve the original draft',
     () {
       final original = BottomNavigationPreferences();
       expect(
@@ -259,19 +262,36 @@ void main() {
         original.destinations,
       );
       final edited = original
-          .remove(BottomNavigationDestination.today)
-          .add(BottomNavigationDestination.calendar)
+          .remove(BottomNavigationDestination.tasks)
+          .add(BottomNavigationDestination.today)
           .move(4, 0);
-      expect(edited.destinations.first, BottomNavigationDestination.calendar);
-      expect(original.destinations.first, BottomNavigationDestination.today);
+      expect(edited.destinations.first, BottomNavigationDestination.habits);
+      expect(original.destinations.first, BottomNavigationDestination.tasks);
       expect(
         edited.add(BottomNavigationDestination.calendar).destinations.length,
-        5,
+        7,
       );
       expect(edited.move(0, -1).destinations, edited.destinations);
       expect(edited.copyWith(destinations: []).destinations, isEmpty);
     },
   );
+
+  test('legacy custom ordering is preserved during default migration', () {
+    final restored = BottomNavigationPreferences.decode(
+      jsonEncode({
+        'style': 'soft',
+        'destinations': ['projects', 'focus', 'today', 'inbox', 'upcoming'],
+      }),
+    );
+
+    expect(restored.destinations.map((destination) => destination.name), [
+      'projects',
+      'focus',
+      'today',
+      'inbox',
+      'upcoming',
+    ]);
+  });
 
   test(
     'route matching follows destination identity and exact path boundaries',
@@ -308,7 +328,7 @@ void main() {
   test(
     'layout remains compact only for soft navigation with one to three items',
     () {
-      for (var count = 0; count <= 5; count++) {
+      for (var count = 0; count <= bottomNavigationMaxDestinations; count++) {
         final soft = bottomNavigationLayout(BottomNavigationStyle.soft, count);
         final labels = bottomNavigationLayout(
           BottomNavigationStyle.labels,
@@ -338,7 +358,7 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(
         container.read(bottomNavigationProvider).requireValue.destinations,
-        hasLength(5),
+        hasLength(bottomNavigationMaxDestinations),
       );
       repository.pendingWrite!.complete(const Result.ok(null));
       await save;
@@ -371,7 +391,7 @@ void main() {
       await expectLater(controller.save(draft), throwsStateError);
       expect(
         container.read(bottomNavigationProvider).requireValue.destinations,
-        hasLength(5),
+        hasLength(bottomNavigationMaxDestinations),
       );
       expect(draft.destinations, isEmpty);
       repository.failWrite = false;

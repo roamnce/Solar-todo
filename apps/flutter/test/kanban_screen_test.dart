@@ -805,12 +805,14 @@ class _FakeKanbanRepository implements KanbanRepository {
   final moves = <_Move>[];
 
   @override
-  Stream<KanbanBoardSnapshot> watchBoard() => Stream.value(snapshot);
+  Stream<KanbanBoardSnapshot> watchBoard({String? projectId}) =>
+      Stream.value(snapshot);
 
   @override
   Future<Result<void>> moveTask(
     String taskId, {
     required String statusId,
+    String? projectId,
     int? targetIndex,
   }) => Result.capture<void>(() async {
     moves.add(_Move(taskId, statusId, targetIndex));
@@ -827,6 +829,7 @@ class _ControlledKanbanRepository implements KanbanRepository {
   Future<Result<void>> moveTask(
     String taskId, {
     required String statusId,
+    String? projectId,
     int? targetIndex,
   }) => Result.capture<void>(() async {
     final completer = Completer<void>();

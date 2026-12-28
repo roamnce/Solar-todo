@@ -40,23 +40,28 @@ class FakeKanbanRepository extends StrictFake implements KanbanRepository {
   Object? moveTaskError;
 
   final watchBoardCalls = <void>[];
-  final createStatusCalls = <({String name, String? color})>[];
+  final createStatusCalls = <({String name, String? color, String? projectId})>[];
   final renameStatusCalls = <({String id, String name})>[];
   final reorderStatusCalls = <({String id, int targetIndex})>[];
   final deleteStatusCalls = <String>[];
   final setSelectedProjectIdsCalls = <Set<String>>[];
   final setFocusStatusCalls = <String>[];
-  final moveTaskCalls = <({String taskId, String statusId, int? targetIndex})>[];
+  final moveTaskCalls =
+      <({String taskId, String statusId, String? projectId, int? targetIndex})>[];
 
   @override
-  Stream<KanbanBoardSnapshot> watchBoard() {
+  Stream<KanbanBoardSnapshot> watchBoard({String? projectId}) {
     watchBoardCalls.add(null);
     return Stream.value(board ?? _emptyBoard);
   }
 
   @override
-  Future<Result<String>> createStatus(String name, {String? color}) async {
-    createStatusCalls.add((name: name, color: color));
+  Future<Result<String>> createStatus(
+    String name, {
+    String? color,
+    String? projectId,
+  }) async {
+    createStatusCalls.add((name: name, color: color, projectId: projectId));
     final error = createStatusError;
     if (error != null) return Result.error(error, StackTrace.current);
     return Result.ok(createdStatusId);
@@ -106,11 +111,13 @@ class FakeKanbanRepository extends StrictFake implements KanbanRepository {
   Future<Result<void>> moveTask(
     String taskId, {
     required String statusId,
+    String? projectId,
     int? targetIndex,
   }) async {
     moveTaskCalls.add((
       taskId: taskId,
       statusId: statusId,
+      projectId: projectId,
       targetIndex: targetIndex,
     ));
     final error = moveTaskError;

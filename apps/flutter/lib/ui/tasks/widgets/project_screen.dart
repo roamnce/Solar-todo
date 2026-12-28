@@ -26,6 +26,7 @@ import 'project_localizations.dart';
 import 'project_context_menu.dart';
 import 'project_diagram.dart';
 import 'quick_add_bar.dart';
+import 'kanban_screen.dart';
 import 'task_list_view.dart';
 
 class ProjectScreen extends StatelessWidget {
@@ -94,7 +95,7 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
     final title = project?.displayName(l10n) ?? l10n.projectFallbackTitle;
     final showTitle = !CompactShellHeading.isShown(context);
     final showProjectMenu = project != null && project.id != inboxProjectId;
-    final diagram = files || mode == ProjectViewMode.list
+    final diagram = files || mode != ProjectViewMode.map
         ? null
         : ref.watch(projectDiagramViewModelProvider(widget.projectId));
     final onMenu = CompactShellHeading.menuActionOf(context);
@@ -122,6 +123,12 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
           onPressed: onMenu == null ? null : _views.hide,
           value: 'map',
           child: Text(l10n.projectViewMap),
+        ),
+        ShadTab(
+          height: onMenu == null ? null : 44,
+          onPressed: onMenu == null ? null : _views.hide,
+          value: 'kanban',
+          child: Text(l10n.kanbanTitle),
         ),
         ShadTab(
           height: onMenu == null ? null : 44,
@@ -234,6 +241,13 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
                       showQuickAdd: false,
                       quickAddProjectId: widget.projectId,
                     )
+                  else if (view == ProjectViewMode.kanban)
+                    KanbanScreen(
+                      key: ValueKey('${widget.projectId}:kanban'),
+                      projectId: widget.projectId,
+                      showMobileTitle: false,
+                      showHeader: false,
+                    )
                   else
                     ProjectDiagram(
                       key: ValueKey('${widget.projectId}:${view.name}'),
@@ -265,6 +279,7 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
     final (icon, label) = switch (value) {
       'files' => (LucideIcons.files, l.filesTitle),
       'map' => (LucideIcons.map, l.projectViewMap),
+      'kanban' => (LucideIcons.columns3, l.kanbanTitle),
       _ => (LucideIcons.list, l.projectViewList),
     };
     final actionsWidth = project == null ? 56.0 : 100.0;

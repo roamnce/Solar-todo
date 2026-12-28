@@ -1,11 +1,12 @@
 import 'dart:convert';
 
 const bottomNavigationPreferenceKey = 'navigation.bottom';
-const bottomNavigationMaxDestinations = 5;
+const bottomNavigationMaxDestinations = 7;
 
 enum BottomNavigationStyle { soft, labels }
 
 enum BottomNavigationDestination {
+  tasks('/today'),
   today('/today'),
   upcoming('/upcoming'),
   focus('/focus'),
@@ -42,11 +43,13 @@ class BottomNavigationPreferences {
        );
 
   static const defaultDestinations = [
-    BottomNavigationDestination.today,
-    BottomNavigationDestination.upcoming,
-    BottomNavigationDestination.focus,
-    BottomNavigationDestination.inbox,
+    BottomNavigationDestination.tasks,
     BottomNavigationDestination.projects,
+    BottomNavigationDestination.calendar,
+    BottomNavigationDestination.priorityMatrix,
+    BottomNavigationDestination.focus,
+    BottomNavigationDestination.habits,
+    BottomNavigationDestination.settings,
   ];
 
   final BottomNavigationStyle style;
@@ -107,6 +110,26 @@ class BottomNavigationPreferences {
       final json = jsonDecode(value);
       if (json is! Map<String, dynamic>) return BottomNavigationPreferences();
       final stored = json['destinations'];
+      final legacyDefault = [
+        'today',
+        'upcoming',
+        'focus',
+        'inbox',
+        'projects',
+      ];
+      if (stored is List &&
+          stored.length == legacyDefault.length &&
+          stored.asMap().entries.every(
+            (entry) => entry.value == legacyDefault[entry.key],
+          )) {
+        return BottomNavigationPreferences(
+          style:
+              BottomNavigationStyle.values
+                  .where((style) => style.name == json['style'])
+                  .firstOrNull ??
+              BottomNavigationStyle.soft,
+        );
+      }
       return BottomNavigationPreferences(
         style:
             BottomNavigationStyle.values

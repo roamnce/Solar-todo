@@ -86,7 +86,11 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     final fullscreen = isProjectMapFullscreen(GoRouterState.of(context).uri);
     final projectMode = fullscreen || _mode == _ProjectsMode.projects;
     final savedMode = ref.watch(projectCatalogViewModeProvider);
-    final catalogMode = fullscreen ? ProjectViewMode.map : savedMode;
+    final catalogMode = fullscreen
+        ? ProjectViewMode.map
+        : savedMode == ProjectViewMode.kanban
+        ? ProjectViewMode.list
+        : savedMode;
     final diagram = ref.watch(projectDiagramViewModelProvider(null));
     final compactHeader = CompactShellHeading.menuActionOf(context) != null;
     if (projectMode) _visitedViews.add(catalogMode);

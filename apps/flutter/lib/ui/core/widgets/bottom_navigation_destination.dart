@@ -7,6 +7,7 @@ extension BottomNavigationPresentation on BottomNavigationDestination {
   String label(BuildContext context) {
     final l10n = context.l10n;
     return switch (this) {
+      BottomNavigationDestination.tasks => _tasksLabel(context),
       BottomNavigationDestination.habits => l10n.navHabits,
       BottomNavigationDestination.today => l10n.navToday,
       BottomNavigationDestination.upcoming => l10n.navUpcoming,
@@ -25,6 +26,7 @@ extension BottomNavigationPresentation on BottomNavigationDestination {
   }
 
   IconData get icon => switch (this) {
+    BottomNavigationDestination.tasks => LucideIcons.listTodo,
     BottomNavigationDestination.habits => LucideIcons.repeat2,
     BottomNavigationDestination.today => LucideIcons.calendarCheck,
     BottomNavigationDestination.upcoming => LucideIcons.calendarDays,
@@ -42,3 +44,6 @@ extension BottomNavigationPresentation on BottomNavigationDestination {
     BottomNavigationDestination.settings => LucideIcons.settings2,
   };
 }
+
+String _tasksLabel(BuildContext context) =>
+    context.l10n.commandSearchTasks;
