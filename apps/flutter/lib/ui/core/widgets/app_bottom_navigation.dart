@@ -1,12 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 import 'package:pomodoist/domain/models/settings/bottom_navigation_preferences.dart';
-import 'package:pomodoist/ui/core/localization/app_l10n.dart';
-import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_navigation_destination.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_panel_surface.dart';
