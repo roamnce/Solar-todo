@@ -84,7 +84,7 @@ jobs:
         run: |
           umask 077
           test -n "$SOLAR_ANDROID_KEYSTORE_BASE64" || { echo 'SOLAR_ANDROID_KEYSTORE_BASE64 secret is missing.' >&2; exit 1; }
-          printf '%s' "$SOLAR_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/solar-release.jks"
+          printf '%s' "$SOLAR_ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/solar-release.jks"
 
       - name: Build signed production release APK
         working-directory: apps/flutter
