@@ -128,7 +128,7 @@ class _ProjectList extends StatelessWidget {
       _mobileDrawerCopy(context, '正在加载项目…', 'Loading projects…'),
       key: const Key('mobile-tasks-drawer-project-loading'),
     ),
-    error: (_, __) => _ProjectMessage(
+    error: (_, _) => _ProjectMessage(
       _mobileDrawerCopy(context, '暂时无法加载项目', 'Unable to load projects'),
       key: const Key('mobile-tasks-drawer-project-error'),
     ),
@@ -213,7 +213,6 @@ class _MobileDrawerDestinationTile extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        key: key,
         color: selected ? colors.accentTint : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
