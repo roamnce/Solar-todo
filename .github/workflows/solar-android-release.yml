@@ -1,0 +1,144 @@
+name: Solar Android Release
+
+on:
+  push:
+    tags:
+      - 'solar-v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to publish (e.g. solar-v0.1.0)'
+        type: string
+        required: true
+        default: 'solar-v0.1.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: solar-android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release-apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Install Linux native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            clang libc++-dev libc++abi-dev libdrm-dev libegl1-mesa-dev \
+            libgl1-mesa-dev libgbm-dev zlib1g-dev
+
+      - name: Free runner disk space for the Android build
+        run: |
+          sudo rm -rf /usr/local/lib/android/sdk/ndk \
+            /usr/local/lib/android/sdk/cmake \
+            /usr/local/lib/android/sdk/system-images \
+            /usr/share/dotnet \
+            /opt/ghc
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          df -h /
+
+      - name: Resolve release metadata
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="$INPUT_TAG"
+          fi
+          version="${tag#solar-v}"
+          version="${version#v}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Link Flutter build output into build/
+        run: make flutter-build-link
+
+      - name: Resolve locked Flutter dependencies
+        working-directory: apps/flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Decode personal release keystore
+        env:
+          SOLAR_ANDROID_KEYSTORE_BASE64: ${{ secrets.SOLAR_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          umask 077
+          test -n "$SOLAR_ANDROID_KEYSTORE_BASE64" || { echo 'SOLAR_ANDROID_KEYSTORE_BASE64 secret is missing.' >&2; exit 1; }
+          printf '%s' "$SOLAR_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/solar-release.jks"
+
+      - name: Build signed production release APK
+        working-directory: apps/flutter
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/solar-release.jks
+          ANDROID_STORE_PASSWORD: ${{ secrets.SOLAR_ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.SOLAR_ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.SOLAR_ANDROID_KEY_PASSWORD }}
+          POMODOIST_RELEASE: ${{ github.sha }}
+        run: |
+          flutter build apk --release \
+            --flavor production \
+            --target lib/main.dart \
+            --build-name="${{ steps.meta.outputs.version }}" \
+            --dart-define=POMODOIST_ENVIRONMENT=production \
+            --dart-define=WEB_APP_URL=https://app.pomodoist.com \
+            --dart-define=POMODOIST_BILLING_CHANNEL=storekit \
+            --dart-define=POMODOIST_RELEASE="$POMODOIST_RELEASE"
+
+      - name: Prepare release asset and SHA-256 checksum
+        run: |
+          mkdir -p "$RUNNER_TEMP/release-out"
+          apk_name="Solar-Todo-${{ steps.meta.outputs.tag }}-android.apk"
+          cp build/flutter/app/outputs/flutter-apk/app-production-release.apk "$RUNNER_TEMP/release-out/$apk_name"
+          (cd "$RUNNER_TEMP/release-out" && sha256sum "$apk_name" > "$apk_name.sha256")
+          ls -lh "$RUNNER_TEMP/release-out"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          apk_path="$RUNNER_TEMP/release-out/Solar-Todo-${TAG}-android.apk"
+          sha_path="${apk_path}.sha256"
+          notes="Solar Todo Android Release ${TAG}
+
+          ## Highlights
+          - Refined mobile bottom navigation styles and label/active-state matching (preserving 4 primary entries + More overflow).
+          - Added dedicated mobile Tasks sidebar drawer with Inbox / Today (live date badge) / Upcoming and full project list with task counts.
+          - Unified compact task headers, More options sheet, independent priority sorting, Today overdue batch reschedule, collapsible groups, and universal List / Kanban views.
+          - Redesigned compact mobile Quick Add sheet with interactive inline trays (date calendar + time wheel, project & Kanban group picker, priority cards, Pomodoro estimate wheel, and comment input).
+
+          ## Installation
+          Download \`Solar-Todo-${TAG}-android.apk\` and install it directly on Android 7.0+ (API 24+). Signed with a persistent personal release key so future versions can upgrade in place."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$apk_path" "$sha_path" --clobber
+          else
+            gh release create "$TAG" "$apk_path" "$sha_path" \
+              --target "$GITHUB_SHA" \
+              --title "Solar Todo ${TAG}" \
+              --notes "$notes" \
+              --latest
+          fi
+
+      - name: Remove decoded keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/solar-release.jks"
