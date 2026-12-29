@@ -114,7 +114,6 @@ class GlobalQuickAddWindowApp extends ConsumerWidget {
                   focusNode: inputFocus,
                   onCompleted: onClose,
                   onCancel: onClose,
-                  onVoiceModeChanged: onVoiceModeChanged,
                   onCommentExpandedChanged: onCommentExpandedChanged,
                   onEditorModeChanged: onEditorModeChanged,
                   onPreferredWidthChanged: (width) {

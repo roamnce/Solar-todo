@@ -640,6 +640,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                             enabled: !_navigationSaving,
                             onEditRequested: _openNavigationEditor,
                             onReorder: _moveNavigationDestination,
+                            onMoreRequested: _openMoreNavigation,
                             onDestinationSelected: (destination) {
                               if (navigationDraft == null) {
                                 _go(destination.path);
@@ -879,6 +880,77 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       return;
     }
     context.go(path);
+  }
+
+  void _openMoreNavigation() {
+    final preferences = ref.read(bottomNavigationProvider).value;
+    if (preferences == null || preferences.destinations.length <= 5) return;
+    final overflow = preferences.destinations.skip(4).toList(growable: false);
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  Localizations.localeOf(sheetContext).languageCode == 'zh'
+                      ? '更多'
+                      : 'More',
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 18,
+                  runSpacing: 18,
+                  children: [
+                    for (final destination in overflow)
+                      SizedBox(
+                        width: 64,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            _go(destination.path);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  destination.icon,
+                                  size: 25,
+                                  color: context.appColors.secondaryText,
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  destination.label(context),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(
+                                    sheetContext,
+                                  ).textTheme.labelMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _goFromDrawer(String path) {
@@ -1266,6 +1338,7 @@ class _ShellBottomChrome extends StatelessWidget {
     required this.showMiniFocusPlayer,
     required this.onDestinationSelected,
     required this.onEditRequested,
+    required this.onMoreRequested,
     required this.onReorder,
     required this.editing,
     required this.enabled,
@@ -1276,6 +1349,7 @@ class _ShellBottomChrome extends StatelessWidget {
   final bool showMiniFocusPlayer;
   final ValueChanged<BottomNavigationDestination> onDestinationSelected;
   final ValueChanged<BottomNavigationDestination> onEditRequested;
+  final VoidCallback onMoreRequested;
   final void Function(int from, int to) onReorder;
   final bool editing;
   final bool enabled;
@@ -1293,6 +1367,7 @@ class _ShellBottomChrome extends StatelessWidget {
           selected: selected,
           onSelected: onDestinationSelected,
           onEditRequested: onEditRequested,
+          onMoreRequested: onMoreRequested,
           onReorder: onReorder,
           editing: editing,
           enabled: enabled,

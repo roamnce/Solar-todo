@@ -53,28 +53,7 @@ Future<List<String>?> showVoiceQuickAddSheet(
   final access = await ref.read(voiceAccessViewModelProvider.notifier).check();
   if (!context.mounted || !overlay.mounted) return null;
   if (!access) {
-    return showModalBottomSheet<List<String>>(
-      context: context,
-      sheetAnimationStyle: AnimationStyle(
-        duration: AppMotion.duration(context, AppMotion.panel),
-        reverseDuration: AppMotion.duration(context, AppMotion.panel),
-      ),
-      isScrollControlled: true,
-      useSafeArea: true,
-      useRootNavigator: true,
-      builder: (context) => SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          16,
-          16,
-          MediaQuery.viewInsetsOf(context).bottom + 16,
-        ),
-        child: LaunchOfferPaywall(
-          compact: true,
-          onClose: () => Navigator.of(context).pop(),
-        ),
-      ),
-    );
+    return null;
   }
   // A second opener may have completed the entitlement check first.
   final pending = sessions.current;

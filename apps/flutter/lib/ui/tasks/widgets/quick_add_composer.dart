@@ -10,10 +10,8 @@ class QuickAddComposer extends ConsumerStatefulWidget {
     this.dateInText = false,
     this.projectId,
     this.labelId,
-    this.onVoiceModeChanged,
     this.onEditorModeChanged,
     this.onCommentExpandedChanged,
-    this.onVoiceSessionChanged,
     this.onPreferredWidthChanged,
     this.onHeightRequirementsChanged,
     this.compact = false,
@@ -31,10 +29,8 @@ class QuickAddComposer extends ConsumerStatefulWidget {
   final bool dateInText;
   final String? projectId;
   final String? labelId;
-  final ValueChanged<bool>? onVoiceModeChanged;
   final Future<void> Function(bool)? onEditorModeChanged;
   final ValueChanged<bool>? onCommentExpandedChanged;
-  final ValueChanged<bool>? onVoiceSessionChanged;
   final ValueChanged<double>? onPreferredWidthChanged;
   final void Function(double preferredHeight, double minimumHeight)?
   onHeightRequirementsChanged;
@@ -335,22 +331,6 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
                               padding: const EdgeInsets.all(20),
                               child: Row(
                                 children: [
-                                  Tooltip(
-                                    message: l10n.voiceQuickAdd,
-                                    child: ShadButton.secondary(
-                                      key: const Key('sidebar-quick-add-voice'),
-                                      width: 48,
-                                      height: 48,
-                                      padding: EdgeInsets.zero,
-                                      enabled: !_busy,
-                                      onPressed: _busy ? null : _openVoiceSheet,
-                                      child: Icon(
-                                        LucideIcons.mic,
-                                        semanticLabel: l10n.voiceQuickAdd,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
                                   Expanded(child: submit),
                                 ],
                               ),
@@ -397,26 +377,6 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
                                         ),
                                         const SizedBox(width: 16),
                                         Expanded(child: input),
-                                        const SizedBox(width: 16),
-                                        Tooltip(
-                                          message: l10n.voiceQuickAdd,
-                                          child: ShadButton.outline(
-                                            key: const Key(
-                                              'sidebar-quick-add-voice',
-                                            ),
-                                            width: 40,
-                                            height: 40,
-                                            padding: EdgeInsets.zero,
-                                            enabled: !_busy,
-                                            onPressed: _busy
-                                                ? null
-                                                : _openVoiceSheet,
-                                            child: Icon(
-                                              LucideIcons.mic,
-                                              semanticLabel: l10n.voiceQuickAdd,
-                                            ),
-                                          ),
-                                        ),
                                       ],
                                     ),
                                   ),
@@ -632,21 +592,4 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
     }
   }
 
-  Future<void> _openVoiceSheet() async {
-    widget.onVoiceSessionChanged?.call(true);
-    final created = await showVoiceQuickAddSheet(
-      context,
-      ref,
-      defaultDate: widget.defaultDate,
-      defaultPriority: widget.defaultPriority,
-      projectId: widget.projectId,
-      labelId: widget.labelId,
-      onExpandedChanged: (expanded) {
-        if (mounted) widget.onVoiceModeChanged?.call(expanded);
-      },
-    );
-    if (!mounted) return;
-    widget.onVoiceSessionChanged?.call(false);
-    if (created != null && created.isNotEmpty) widget.onCompleted();
-  }
 }

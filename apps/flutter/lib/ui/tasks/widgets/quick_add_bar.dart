@@ -35,7 +35,6 @@ import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
-import 'package:pomodoist/ui/billing/widgets/launch_offer_paywall.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_text_controller.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_details.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_toolbar_layout.dart';
@@ -195,18 +194,6 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
                 ),
                 const SizedBox(width: 4),
                 Tooltip(
-                  message: l10n.voiceQuickAdd,
-                  child: ShadIconButton.ghost(
-                    key: widget.voiceButtonKey,
-                    width: 40,
-                    height: 40,
-                    enabled: !_busy,
-                    onPressed: _busy ? null : _openVoiceSheet,
-                    icon: const Icon(LucideIcons.mic),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Tooltip(
                   message: l10n.commonAdd,
                   child: ShadIconButton.secondary(
                     key: widget.submitButtonKey,
@@ -249,21 +236,6 @@ class _QuickAddBarState extends ConsumerState<QuickAddBar> {
   void _toggleComment() {
     setState(() => _commentExpanded = !_commentExpanded);
     if (!_commentExpanded) _focusNode.requestFocus();
-  }
-
-  Future<void> _openVoiceSheet() async {
-    final created = await showVoiceQuickAddSheet(
-      context,
-      ref,
-      defaultPriority: widget.defaultPriority,
-      defaultDate: widget.defaultDate,
-      projectId: widget.projectId,
-      kanbanStatusId: widget.kanbanStatusId,
-      labelId: widget.labelId,
-    );
-    if (!mounted || created == null || created.isEmpty) return;
-    widget.onTaskCreated?.call(created);
-    _finishCreation(true);
   }
 
   Future<void> _openEditor() async {

@@ -21,6 +21,7 @@ class AppBottomNavigation extends StatelessWidget {
     required this.onSelected,
     this.preview = false,
     this.onEditRequested,
+    this.onMoreRequested,
     this.editing = false,
     this.enabled = true,
     this.onReorder,
@@ -32,6 +33,7 @@ class AppBottomNavigation extends StatelessWidget {
   final ValueChanged<BottomNavigationDestination> onSelected;
   final bool preview;
   final ValueChanged<BottomNavigationDestination>? onEditRequested;
+  final VoidCallback? onMoreRequested;
   final bool editing;
   final bool enabled;
   final void Function(int from, int to)? onReorder;
@@ -41,201 +43,67 @@ class AppBottomNavigation extends StatelessWidget {
     final destinations = preferences.destinations;
     if (destinations.isEmpty) return const SizedBox.shrink();
     if (editing) return _editingPanel(context);
-    final layout = bottomNavigationLayout(
-      preferences.style,
-      destinations.length,
-    );
-    final soft = preferences.style == BottomNavigationStyle.soft;
-    final textStyle =
-        (layout.labelsBelow
-                ? Theme.of(context).textTheme.labelSmall
-                : Theme.of(context).textTheme.labelMedium)!
-            .copyWith(fontWeight: FontWeight.w600);
-    final active = destinations.contains(selected) ? selected : null;
-    var labelWidth = 0.0;
-    var labelHeight = 0.0;
-    for (final destination in destinations) {
-      final painter = TextPainter(
-        text: TextSpan(text: destination.label(context), style: textStyle),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-        maxLines: 1,
-      )..layout();
-      labelHeight = math.max(labelHeight, painter.height);
-      if (destination == active) labelWidth = painter.width;
-      painter.dispose();
-    }
-    final height = math.max(
-      layout.labelsBelow ? 64.0 : 48.0,
-      labelHeight + (layout.labelsBelow ? 38 : 12),
-    );
+    return _fixedPanel(context);
+  }
+
+  Widget _fixedPanel(BuildContext context) {
+    final allDestinations = preferences.destinations;
+    final hasMore = allDestinations.length > 5;
+    final destinations = (hasMore ? allDestinations.take(4) : allDestinations)
+        .toList(growable: false);
+    final overflow = hasMore
+        ? allDestinations.skip(4).toList(growable: false)
+        : const <BottomNavigationDestination>[];
+    final labelsBelow = preferences.style == BottomNavigationStyle.labels;
+    final moreSelected = overflow.contains(selected);
+    final count = destinations.length + (hasMore ? 1 : 0);
     return LayoutBuilder(
       builder: (context, constraints) {
-        // Surface margins and border/padding consume 36 logical pixels.
-        final minimumWidth = destinations.length * 44.0;
-        final available = math.max(minimumWidth, constraints.maxWidth - 36);
-        final natural =
-            destinations.length * 48.0 + (active == null ? 0 : labelWidth + 8);
-        final contentWidth = layout.expands
-            ? available
-            : math.min(available, natural);
-        final inactiveWidth = active == null
-            ? contentWidth / destinations.length
-            : 44.0;
-        final widths = [
-          for (final destination in destinations)
-            !soft
-                ? contentWidth / destinations.length
-                : destination == active
-                ? contentWidth - inactiveWidth * (destinations.length - 1)
-                : inactiveWidth,
-        ];
-        final activeIndex = active == null ? -1 : destinations.indexOf(active);
-        final hasAccent = soft && activeIndex >= 0;
-        final target = BottomNavigationFrame(
-          widths: widths,
-          labels: [
-            for (final destination in destinations)
-              !soft || destination == active ? 1.0 : 0.0,
-          ],
-          accentStart: hasAccent
-              ? widths.take(activeIndex).fold(0.0, (sum, width) => sum + width)
-              : 0,
-          accentWidth: hasAccent ? widths[activeIndex] : 0,
-          accentOpacity: hasAccent ? 1 : 0,
+        final width = math.min(
+          math.max(count * 56.0, constraints.maxWidth - 36),
+          constraints.maxWidth - 24,
         );
-        final reduceMotion = MediaQuery.disableAnimationsOf(context);
-        return TweenAnimationBuilder<BottomNavigationFrame>(
-          // Configuration changes start in their final layout; only route
-          // changes retarget the current frame. Reduce Motion snaps immediately.
-          key: ValueKey((
-            preferences.style,
-            destinations.map((d) => d.name).join(','),
-            reduceMotion,
-          )),
-          tween: BottomNavigationTween(end: target),
-          duration: AppMotion.duration(context, AppMotion.navigation),
-          curve: AppMotion.navigationCurve,
-          builder: (context, frame, _) {
-            final panel = SizedBox(
-              width: frame.contentWidth + 36,
-              child: BottomPanelSurface(
-                bottomSpacing: preview ? 0 : 12,
-                trackClearance: !preview,
-                child: Padding(
-                  padding: const EdgeInsets.all(5),
-                  child: SizedBox(
-                    height: height,
-                    child: Stack(
-                      children: [
-                        if (soft)
-                          PositionedDirectional(
-                            start: frame.accentStart,
-                            width: frame.accentWidth,
-                            top: 0,
-                            bottom: 0,
-                            child: IgnorePointer(
-                              child: ExcludeSemantics(
-                                child: Opacity(
-                                  opacity: frame.accentOpacity.clamp(0.0, 1.0),
-                                  child: AnimatedContainer(
-                                    duration: AppMotion.duration(
-                                      context,
-                                      AppMotion.state,
-                                    ),
-                                    curve: AppMotion.curve,
-                                    decoration: BoxDecoration(
-                                      color: context.appColors.accentTint,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+        return Align(
+          heightFactor: 1,
+          child: SizedBox(
+            width: width + 36,
+            child: BottomPanelSurface(
+              bottomSpacing: preview ? 0 : 12,
+              trackClearance: !preview,
+              child: Padding(
+                padding: const EdgeInsets.all(5),
+                child: SizedBox(
+                  height: labelsBelow ? 66 : 48,
+                  child: Row(
+                    children: [
+                      for (final destination in destinations)
+                        Expanded(
+                          child: _FixedNavigationItem(
+                            destination: destination,
+                            selected: destination == selected,
+                            labelsBelow: labelsBelow,
+                            onTap: () => onSelected(destination),
+                            onEdit: !preview &&
+                                    enabled &&
+                                    onEditRequested != null
+                                ? () => onEditRequested!(destination)
+                                : null,
                           ),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (
-                              var index = 0;
-                              index < destinations.length;
-                              index++
-                            )
-                              SizedBox(
-                                width: frame.widths[index],
-                                child:
-                                    !preview &&
-                                        (destinations[index] ==
-                                                BottomNavigationDestination
-                                                    .focus ||
-                                            destinations[index] ==
-                                                BottomNavigationDestination
-                                                    .projects)
-                                    ? LearningTourAnchor(
-                                        id:
-                                            destinations[index] ==
-                                                BottomNavigationDestination
-                                                    .focus
-                                            ? LearningTourAnchorId.focusMobile
-                                            : LearningTourAnchorId
-                                                  .projectsMobile,
-                                        child: _DestinationButton(
-                                          destination: destinations[index],
-                                          selected:
-                                              destinations[index] == active,
-                                          showBackground: !soft,
-                                          labelProgress: frame.labels[index],
-                                          labelsBelow: layout.labelsBelow,
-                                          textStyle: textStyle,
-                                          onTap: () =>
-                                              onSelected(destinations[index]),
-                                          onEdit:
-                                              !preview &&
-                                                  enabled &&
-                                                  onEditRequested != null
-                                              ? () => onEditRequested!(
-                                                  destinations[index],
-                                                )
-                                              : null,
-                                        ),
-                                      )
-                                    : _DestinationButton(
-                                        destination: destinations[index],
-                                        selected: destinations[index] == active,
-                                        showBackground: !soft,
-                                        labelProgress: frame.labels[index],
-                                        labelsBelow: layout.labelsBelow,
-                                        textStyle: textStyle,
-                                        onTap: () =>
-                                            onSelected(destinations[index]),
-                                        onEdit:
-                                            !preview &&
-                                                enabled &&
-                                                onEditRequested != null
-                                            ? () => onEditRequested!(
-                                                destinations[index],
-                                              )
-                                            : null,
-                                      ),
-                              ),
-                          ],
                         ),
-                      ],
-                    ),
+                      if (hasMore)
+                        Expanded(
+                          child: _FixedMoreItem(
+                            selected: moreSelected,
+                            labelsBelow: labelsBelow,
+                            onTap: onMoreRequested,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-            );
-            return Align(
-              heightFactor: 1,
-              child: frame.contentWidth + 36 > constraints.maxWidth + .001
-                  ? SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: panel,
-                    )
-                  : panel,
-            );
-          },
+            ),
+          ),
         );
       },
     );
@@ -359,6 +227,124 @@ class AppBottomNavigation extends StatelessWidget {
               : panel,
         );
       },
+    );
+  }
+}
+
+class _FixedNavigationItem extends StatelessWidget {
+  const _FixedNavigationItem({
+    required this.destination,
+    required this.selected,
+    required this.labelsBelow,
+    required this.onTap,
+    this.onEdit,
+  });
+
+  final BottomNavigationDestination destination;
+  final bool selected;
+  final bool labelsBelow;
+  final VoidCallback onTap;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected
+        ? context.appColors.accent
+        : context.appColors.secondaryText;
+    final label = destination.label(context);
+    final button = SizedBox.square(
+      dimension: 44,
+      child: Material(
+        color: selected ? context.appColors.accentTint : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          onLongPress: onEdit,
+          child: Center(child: Icon(destination.icon, size: 23, color: color)),
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            button,
+            if (labelsBelow)
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: color,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FixedMoreItem extends StatelessWidget {
+  const _FixedMoreItem({
+    required this.selected,
+    required this.labelsBelow,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final bool labelsBelow;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected
+        ? context.appColors.accent
+        : context.appColors.secondaryText;
+    final label = Localizations.localeOf(context).languageCode == 'zh'
+        ? '更多'
+        : 'More';
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox.square(
+              dimension: 44,
+              child: Material(
+                color: selected
+                    ? context.appColors.accentTint
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: onTap,
+                  child: Center(
+                    child: Icon(LucideIcons.ellipsis, size: 23, color: color),
+                  ),
+                ),
+              ),
+            ),
+            if (labelsBelow)
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: color,
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

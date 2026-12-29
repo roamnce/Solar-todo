@@ -46,8 +46,8 @@ class BottomNavigationPreferences {
     BottomNavigationDestination.tasks,
     BottomNavigationDestination.projects,
     BottomNavigationDestination.calendar,
-    BottomNavigationDestination.priorityMatrix,
     BottomNavigationDestination.focus,
+    BottomNavigationDestination.priorityMatrix,
     BottomNavigationDestination.habits,
     BottomNavigationDestination.settings,
   ];

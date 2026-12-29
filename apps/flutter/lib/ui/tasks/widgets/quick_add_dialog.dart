@@ -161,7 +161,6 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
       labelId: widget.labelId,
       onCompleted: widget.onClose,
       onCancel: widget.onClose,
-      onVoiceSessionChanged: _setVoiceActive,
       onEditorModeChanged: (active) async {
         if (mounted) setState(() => _editorActive = active);
       },
