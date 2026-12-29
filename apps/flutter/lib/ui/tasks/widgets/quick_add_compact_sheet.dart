@@ -84,7 +84,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(quickAddDetailsViewModelProvider);
+    final viewState = ref.watch(quickAddDetailsViewModelProvider);
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: widget.controller,
       builder: (context, value, _) {
@@ -111,14 +111,14 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
           });
         }
         final selectedProject = _selectedProject(
-          details.state.allProjects,
+          viewState.allProjects,
           parsed.project,
         );
         final selectedProjectId = selectedProject?.id;
         if (!_projectSelectionInitialized) {
           // Wait for the project stream before establishing the initial
           // selection, so async project loading cannot clear the caller's group.
-          if (details.state.allProjects.isNotEmpty) {
+          if (viewState.allProjects.isNotEmpty) {
             _projectSelectionInitialized = true;
             _lastProjectId = selectedProjectId;
           }
@@ -135,7 +135,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
           durationSeconds: null,
           explicitEstimate: parsed.estimatedFocusIntervals,
           isFocusEstimateManual: parsed.estimatedFocusIntervals != null,
-          preset: ref.read(quickAddDetailsViewModelProvider).focusPreset,
+          preset: viewState.focusPreset,
         );
         final priority = parsed.priority ?? widget.defaultPriority ?? 4;
         final needsKanban = selectedProject != null &&
@@ -151,6 +151,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
           snapshot,
           estimate,
           priority,
+          viewState,
         );
         if (!needsKanban) return panel(null);
         return Consumer(
@@ -158,13 +159,13 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
             AsyncValue<KanbanBoardSnapshot>? boardValue;
             try {
               boardValue = ref.watch(
-                kanbanScreenBoardProvider(selectedProject?.id),
+                kanbanScreenBoardProvider(selectedProject.id),
               );
             } catch (_) {
               boardValue = null;
             }
             final board = boardValue?.value;
-            final snapshot = board == null || selectedProject == null
+            final snapshot = board == null
                 ? null
                 : projectKanbanSnapshot(board, selectedProject.id);
             return panel(snapshot);
@@ -183,6 +184,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     KanbanBoardSnapshot? snapshot,
     int? estimate,
     int priority,
+    QuickAddDetailsState viewState,
   ) {
     final projectLabel = _projectLabel(
       context,
@@ -227,6 +229,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
                         snapshot,
                         priority,
                         estimate,
+                        viewState,
                       ),
                   ],
                 ),
@@ -508,6 +511,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     KanbanBoardSnapshot? snapshot,
     int priority,
     int? estimate,
+    QuickAddDetailsState viewState,
   ) {
     final tray = _tray!;
     return Container(
@@ -525,12 +529,13 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
           details,
           selectedProject,
           snapshot,
+          viewState.projects,
         ),
         CompactQuickAddTray.priority => _priorityTray(context, priority),
         CompactQuickAddTray.focus => QuickAddFocusEstimateChip(
           estimate: estimate,
           manual: parsed.estimatedFocusIntervals != null,
-          workSeconds: ref.read(quickAddDetailsViewModelProvider).focusPreset?.workSeconds,
+          workSeconds: viewState.focusPreset?.workSeconds,
           enabled: widget.enabled,
           touchTargets: true,
           forceExpanded: true,
@@ -760,13 +765,14 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     QuickAddDetailsViewModel details,
     ProjectItem? selectedProject,
     KanbanBoardSnapshot? snapshot,
+    List<ProjectItem> projects,
   ) {
     final selectedId = selectedProject?.id;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         QuickAddProjectPicker(
-          projects: details.state.projects,
+          projects: projects,
           selectedProjectId: selectedId,
           touchTargets: true,
           maxHeight: math.min(280, MediaQuery.sizeOf(context).height * .35),

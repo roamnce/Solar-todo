@@ -6,7 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/data/repositories/projects/project_repository_impl.dart';
 import 'package:pomodoist/data/repositories/tasks/task_repository_impl.dart';
-import 'package:pomodoist/data/services/local/database/app_database.dart';
+import 'package:pomodoist/data/services/local/database/app_database.dart'
+    hide KanbanSettings;
 import 'package:pomodoist/data/services/local/outbox_service.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
