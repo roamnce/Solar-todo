@@ -213,7 +213,6 @@ class _MobileDrawerDestinationTile extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        key: key,
         color: selected ? colors.accentTint : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
