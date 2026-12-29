@@ -9,9 +9,7 @@ import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_navigation_destination.dart';
-import 'package:pomodoist/ui/core/widgets/bottom_navigation_layout.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_panel_surface.dart';
-import 'package:pomodoist/ui/onboarding/widgets/learning_tour_overlay.dart';
 
 /// The shell and settings preview use the same navigation geometry.
 class AppBottomNavigation extends StatelessWidget {
@@ -343,131 +341,6 @@ class _FixedMoreItem extends StatelessWidget {
                 ),
               ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DestinationButton extends StatelessWidget {
-  const _DestinationButton({
-    required this.destination,
-    required this.selected,
-    required this.showBackground,
-    required this.labelProgress,
-    required this.labelsBelow,
-    required this.textStyle,
-    required this.onTap,
-    this.onEdit,
-  });
-
-  final BottomNavigationDestination destination;
-  final bool selected;
-  final bool showBackground;
-  final double labelProgress;
-  final bool labelsBelow;
-  final TextStyle textStyle;
-  final VoidCallback onTap;
-  final VoidCallback? onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final label = destination.label(context);
-    final foreground = selected ? colors.accent : colors.secondaryText;
-    final text = Text(
-      label,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: textStyle.copyWith(color: foreground),
-      textAlign: TextAlign.center,
-    );
-    final icon = Icon(destination.icon, size: 22, color: foreground);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      hint: onEdit == null ? null : context.l10n.bottomNavigationEditHint,
-      customSemanticsActions: onEdit == null
-          ? null
-          : {
-              CustomSemanticsAction(
-                label: context.l10n.settingsBottomNavigationEdit,
-              ): onEdit!,
-            },
-      child: Tooltip(
-        message: label,
-        excludeFromSemantics: true,
-        child: AnimatedContainer(
-          duration: AppMotion.duration(context, AppMotion.state),
-          curve: AppMotion.curve,
-          decoration: BoxDecoration(
-            color: selected && showBackground
-                ? colors.accentTint
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: CallbackShortcuts(
-              bindings: onEdit == null
-                  ? const {}
-                  : {
-                      const SingleActivator(
-                        LogicalKeyboardKey.f10,
-                        shift: true,
-                      ): onEdit!,
-                      const SingleActivator(LogicalKeyboardKey.contextMenu):
-                          onEdit!,
-                    },
-              child: GestureDetector(
-                onSecondaryTapDown: onEdit == null ? null : (_) => onEdit!(),
-                child: InkWell(
-                  onTap: onTap,
-                  onLongPress: onEdit,
-                  borderRadius: BorderRadius.circular(8),
-                  child: ExcludeSemantics(
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: labelsBelow ? 2 : 4,
-                        vertical: 6,
-                      ),
-                      child: labelsBelow
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [icon, const SizedBox(height: 4), text],
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                icon,
-                                Flexible(
-                                  child: ClipRect(
-                                    child: Align(
-                                      alignment:
-                                          AlignmentDirectional.centerStart,
-                                      widthFactor: labelProgress,
-                                      child: Opacity(
-                                        opacity: labelProgress.clamp(0.0, 1.0),
-                                        child: Padding(
-                                          padding:
-                                              const EdgeInsetsDirectional.only(
-                                                start: 6,
-                                              ),
-                                          child: text,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

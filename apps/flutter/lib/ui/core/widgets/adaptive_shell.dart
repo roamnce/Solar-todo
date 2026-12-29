@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pomodoist/ui/core/widgets/app_bottom_navigation.dart';
+import 'package:pomodoist/ui/core/widgets/bottom_navigation_destination.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_navigation_editor.dart';
 import 'package:pomodoist/domain/models/settings/bottom_navigation_preferences.dart';
 import 'package:pomodoist/ui/settings/view_models/bottom_navigation_view_model.dart';
