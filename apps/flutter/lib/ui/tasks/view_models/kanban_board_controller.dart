@@ -50,8 +50,10 @@ final kanbanSelectedProjectsProvider = Provider.autoDispose
       );
     });
 
+const projectKanbanUnassignedStatusPrefix = 'project-kanban-unassigned:';
+
 String projectKanbanUnassignedStatusId(String projectId) =>
-    'project-kanban-unassigned:$projectId';
+    '$projectKanbanUnassignedStatusPrefix$projectId';
 
 KanbanBoardSnapshot projectKanbanSnapshot(
   KanbanBoardSnapshot board,

@@ -11,6 +11,7 @@ import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/planning/view_models/today_view_model.dart';
 import 'package:pomodoist/ui/tasks/view_models/kanban_board_controller.dart';
 import 'package:pomodoist/ui/tasks/widgets/compact_scope_kanban_view.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_bar.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_list_item.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_list_view.dart';
 import 'package:pomodoist/ui/tasks/widgets/upcoming_calendar.dart';
@@ -237,8 +238,21 @@ void main() {
     final unassigned = projectKanbanUnassignedStatusId('p1');
     final protectedMenu = find.byKey(ValueKey('kanban-group-menu-$unassigned'));
     final customMenu = find.byKey(const Key('kanban-group-menu-status-a'));
-    expect(protectedMenu, findsNothing);
+    expect(protectedMenu, findsOneWidget);
     expect(customMenu, findsOneWidget);
+    await tester.tap(protectedMenu);
+    await tester.pumpAndSettle();
+    expect(find.text('Add task'), findsOneWidget);
+    expect(find.text('Rename'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
+    await tester.tap(find.text('Add task'));
+    await tester.pumpAndSettle();
+    final unassignedComposer =
+        tester.widget<QuickAddComposer>(find.byType(QuickAddComposer));
+    expect(unassignedComposer.projectId, 'p1');
+    expect(unassignedComposer.kanbanStatusId, isNull);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
     expect(find.text('done'), findsNothing);
     final l10n = AppLocalizations.of(tester.element(find.byType(TaskListView)));
     expect(find.text(l10n.projectEmptyTitle), findsOneWidget);
@@ -254,12 +268,19 @@ void main() {
     expect(find.byKey(const Key('kb-tab-bar')), findsOneWidget);
     expect(find.text('Unassigned 0'), findsOneWidget);
     expect(find.text('Doing 0'), findsOneWidget);
-    expect(protectedMenu, findsNothing);
+    expect(protectedMenu, findsOneWidget);
     expect(customMenu, findsOneWidget);
     await tester.tap(customMenu);
     await tester.pumpAndSettle();
+    expect(find.text('Add task'), findsOneWidget);
     expect(find.text('Rename'), findsOneWidget);
     expect(find.text('Delete'), findsOneWidget);
+    await tester.tap(find.text('Add task'));
+    await tester.pumpAndSettle();
+    final customComposer =
+        tester.widget<QuickAddComposer>(find.byType(QuickAddComposer));
+    expect(customComposer.projectId, 'p1');
+    expect(customComposer.kanbanStatusId, 'status-a');
     expect(tester.takeException(), isNull);
   });
 

@@ -560,9 +560,11 @@ sheet; their existing toolbar, safe area and elevation remain unchanged.
 Appearance settings offer two styles and an ordered selection of zero to seven
 destinations. Defaults retain seven destinations in this order: Tasks,
 Projects, Calendar, Focus, Priority Matrix, Habits and Settings. The compact
-shell presents the first four pinned destinations as equal-width primary
-entries and places the remaining destinations behind a fifth equal-width More
-entry. All destinations remain available to the editor, including Settings.
+shell presents the first four destinations directly when more than five are
+configured, including the seven-item default, and collects all remaining
+destinations in the fifth equal-width More entry and its popup. With five or
+fewer user-customized destinations, all configured destinations display
+directly. All destinations remain available to the editor, including Settings.
 Individual projects and labels are not pin targets. Match selection by
 destination identity and route boundaries, including project detail routes.
 The Tasks destination is the fallback for Today, Inbox and Upcoming only when

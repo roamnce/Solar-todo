@@ -12,6 +12,7 @@ import 'package:pomodoist/ui/tasks/view_models/task_branch_view_model.dart';
 import 'package:pomodoist/ui/tasks/view_models/task_scope_view_options.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_color_picker.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_dialog.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_completion_feedback.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_list_item.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_motion.dart';
@@ -403,18 +404,45 @@ class _CompactScopeKanbanViewState
   }
 
   Widget? _groupMenu(KanbanStatus status) {
-    if (!canManageProjectKanbanStatus(status)) return null;
+    final canManage = canManageProjectKanbanStatus(status);
+    final isUnassigned =
+        status.id.startsWith(projectKanbanUnassignedStatusPrefix);
+    if (!canManage && !isUnassigned) return null;
     return PopupMenuButton<String>(
       key: ValueKey('kanban-group-menu-${status.id}'),
       tooltip: taskScopeLocalized(context, '分组操作', 'Group actions'),
-      onSelected: (action) =>
-          action == 'rename' ? _renameGroup(status) : _deleteGroup(status),
+      onSelected: (action) {
+        switch (action) {
+          case 'add':
+            showQuickAddDialog(
+              context,
+              projectId: widget.projectId,
+              kanbanStatusId: isUnassigned ? null : status.id,
+            );
+          case 'rename':
+            _renameGroup(status);
+          case 'delete':
+            _deleteGroup(status);
+        }
+      },
       itemBuilder: (context) => [
         PopupMenuItem(
-          value: 'rename',
-          child: Text(taskScopeLocalized(context, '重命名', 'Rename')),
+          value: 'add',
+          child: Row(
+            children: [
+              const Icon(LucideIcons.plus, size: 18),
+              const SizedBox(width: 8),
+              Text(context.l10n.addTask),
+            ],
+          ),
         ),
-        PopupMenuItem(value: 'delete', child: Text(context.l10n.commonDelete)),
+        if (canManage)
+          PopupMenuItem(
+            value: 'rename',
+            child: Text(taskScopeLocalized(context, '重命名', 'Rename')),
+          ),
+        if (canManage)
+          PopupMenuItem(value: 'delete', child: Text(context.l10n.commonDelete)),
       ],
     );
   }
@@ -439,7 +467,8 @@ class _CompactScopeKanbanViewState
     }
     final currentIndex = statuses.indexWhere((status) => status.id == currentId);
     final target = statuses[(currentIndex + 1) % statuses.length];
-    final persistedStatusId = target.id.startsWith('project-kanban-unassigned:')
+    final persistedStatusId =
+        target.id.startsWith(projectKanbanUnassignedStatusPrefix)
         ? _projectBacklogId(rawBoard)
         : target.id;
     if (persistedStatusId == null) {
@@ -742,7 +771,7 @@ class _ScopeTaskRows extends ConsumerWidget {
 }
 
 String _groupName(BuildContext context, KanbanStatus status) =>
-    status.id.startsWith('project-kanban-unassigned:') ||
+    status.id.startsWith(projectKanbanUnassignedStatusPrefix) ||
         status.id.startsWith('scope-kanban-unassigned:')
     ? taskScopeLocalized(context, '未分组', 'Unassigned')
     : status.name;

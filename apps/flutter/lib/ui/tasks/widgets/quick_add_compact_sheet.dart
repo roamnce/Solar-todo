@@ -281,7 +281,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
   }
 
   String _statusName(BuildContext context, KanbanStatus status) {
-    if (status.id.startsWith('project-kanban-unassigned:')) {
+    if (status.id.startsWith(projectKanbanUnassignedStatusPrefix)) {
       return Localizations.localeOf(context).languageCode == 'zh'
           ? '未分组'
           : 'Unassigned';
@@ -805,7 +805,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
                       onSelected: widget.enabled
                           ? (_) {
                               final synthetic = status.id.startsWith(
-                                'project-kanban-unassigned:',
+                                projectKanbanUnassignedStatusPrefix,
                               );
                               widget.onKanbanStatusChanged(
                                 synthetic ? null : status.id,
@@ -823,7 +823,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
   }
 
   bool _statusSelected(KanbanStatus status) {
-    if (status.id.startsWith('project-kanban-unassigned:')) {
+    if (status.id.startsWith(projectKanbanUnassignedStatusPrefix)) {
       return widget.kanbanStatusId == null;
     }
     return widget.kanbanStatusId == status.id;
