@@ -9,6 +9,7 @@ class QuickAddComposer extends ConsumerStatefulWidget {
     this.defaultPriority,
     this.dateInText = false,
     this.projectId,
+    this.kanbanStatusId,
     this.labelId,
     this.onEditorModeChanged,
     this.onCommentExpandedChanged,
@@ -28,6 +29,7 @@ class QuickAddComposer extends ConsumerStatefulWidget {
   final int? defaultPriority;
   final bool dateInText;
   final String? projectId;
+  final String? kanbanStatusId;
   final String? labelId;
   final Future<void> Function(bool)? onEditorModeChanged;
   final ValueChanged<bool>? onCommentExpandedChanged;
@@ -60,6 +62,7 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
   DateTime? get _textDefaultDate =>
       widget.dateInText ? null : widget.defaultDate;
   bool _editorOpen = false;
+  String? _kanbanStatusId;
   Offset _headerDrag = Offset.zero;
   bool get _busy =>
       _editorOpen ||
@@ -72,6 +75,7 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
   @override
   void initState() {
     super.initState();
+    _kanbanStatusId = widget.kanbanStatusId;
     _commentController.addListener(() {
       final hasComment = _commentController.text.trim().isNotEmpty;
       if (hasComment != _hasComment) setState(() => _hasComment = hasComment);
@@ -214,12 +218,10 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
       defaultDate: _textDefaultDate,
       priority: widget.defaultPriority,
       projectId: widget.projectId,
-      showWhenEmpty:
-          widget.compact &&
-          (widget.projectId != null || widget.defaultPriority != null),
+      showWhenEmpty: false,
       enabled: !_busy,
-      touchTargets: widget.compact,
-      desktop: !widget.compact,
+      touchTargets: false,
+      desktop: true,
       iconsOnly: iconsOnly,
       onNaturalWidthChanged: widget.compact
           ? null
@@ -233,7 +235,7 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
         controller: _commentController,
         expanded: _commentExpanded,
         enabled: !_busy,
-        touchTargets: widget.compact,
+        touchTargets: false,
         iconsOnly: iconsOnly,
         onPressed: _toggleComment,
       ),
@@ -245,6 +247,7 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
       onChanged: _syncDraft,
       onClose: _toggleComment,
     );
+    final canSubmit = !_busy && _controller.text.trim().isNotEmpty;
     final submit = Tooltip(
       message: l10n.commonAdd,
       excludeFromSemantics: true,
@@ -253,11 +256,25 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
           label: iconsOnly ? l10n.commonAdd : null,
           child: ShadButton(
             key: const Key('sidebar-quick-add-submit'),
-            width: iconsOnly ? 40 : null,
+            width: widget.compact ? 48 : (iconsOnly ? 40 : null),
             height: widget.compact ? 48 : 40,
-            padding: iconsOnly ? EdgeInsets.zero : null,
-            enabled: !_busy,
-            onPressed: _busy ? null : _submit,
+            padding: widget.compact || iconsOnly ? EdgeInsets.zero : null,
+            backgroundColor: widget.compact ? context.appColors.accent : null,
+            foregroundColor: widget.compact
+                ? context.appColors.onAccent
+                : null,
+            decoration: widget.compact
+                ? ShadDecoration(
+                    border: ShadBorder.all(
+                      color: context.appColors.accent,
+                      radius: BorderRadius.circular(24),
+                    ),
+                  )
+                : null,
+            enabled: widget.compact ? canSubmit : !_busy,
+            onPressed: widget.compact
+                ? (canSubmit ? _submit : null)
+                : (_busy ? null : _submit),
             leading: _busy
                 ? SizedBox.square(
                     dimension: 18,
@@ -266,14 +283,40 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
                       color: context.appColors.onAccent,
                     ),
                   )
+                : widget.compact
+                ? null
                 : const Icon(LucideIcons.plus),
             trailing: widget.compact || iconsOnly
                 ? null
                 : const Icon(LucideIcons.cornerDownLeft, size: 16),
-            child: iconsOnly ? null : Text(l10n.commonAdd),
+            child: widget.compact
+                ? const Icon(LucideIcons.arrowUp)
+                : iconsOnly
+                ? null
+                : Text(l10n.commonAdd),
           ),
         ),
       ),
+    );
+    final compactPanel = QuickAddCompactPanel(
+      controller: _controller,
+      header: _compactHeader(),
+      input: input,
+      comment: comment,
+      commentExpanded: _commentExpanded,
+      commentHasContent: _hasComment,
+      enabled: !_busy,
+      defaultDate: _textDefaultDate,
+      defaultPriority: widget.defaultPriority,
+      projectId: widget.projectId,
+      kanbanStatusId: _kanbanStatusId,
+      onChanged: _syncDraft,
+      onCommentToggle: _toggleComment,
+      onKanbanStatusChanged: (statusId) =>
+          setState(() => _kanbanStatusId = statusId),
+      onExpand: _expand,
+      submit: submit,
+      expanded: widget.expanded,
     );
     return ShortcutHintsScope(
       modal: true,
@@ -298,45 +341,7 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
                         namesRoute: true,
                         explicitChildNodes: true,
                         label: l10n.addTask,
-                        child: Column(
-                          mainAxisSize: widget.expanded
-                              ? MainAxisSize.max
-                              : MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _compactHeader(),
-                            Flexible(
-                              fit: widget.expanded
-                                  ? FlexFit.tight
-                                  : FlexFit.loose,
-                              child: SingleChildScrollView(
-                                padding: const EdgeInsets.fromLTRB(
-                                  20,
-                                  0,
-                                  20,
-                                  0,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    input,
-                                    details,
-                                    if (_commentExpanded) comment,
-                                  ],
-                                ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Row(
-                                children: [
-                                  Expanded(child: submit),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: compactPanel,
                       )
                     : Semantics(
                         scopesRoute: true,
@@ -555,6 +560,7 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
         defaultDate: _textDefaultDate,
         priority: widget.defaultPriority,
         projectId: widget.projectId,
+        kanbanStatusId: _normalizedKanbanStatusId,
         labelId: widget.labelId,
       );
     } finally {
@@ -580,6 +586,7 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
           defaultDate: _textDefaultDate,
           priority: widget.defaultPriority,
           projectId: widget.projectId,
+          kanbanStatusId: _normalizedKanbanStatusId,
           labelId: widget.labelId,
         );
     if (!mounted) return;
@@ -590,6 +597,14 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
         context,
       ).showSnackBar(SnackBar(content: Text(context.l10n.taskCreateFailed)));
     }
+  }
+
+  String? get _normalizedKanbanStatusId {
+    final statusId = _kanbanStatusId;
+    if (statusId?.startsWith('project-kanban-unassigned:') ?? false) {
+      return null;
+    }
+    return statusId;
   }
 
 }

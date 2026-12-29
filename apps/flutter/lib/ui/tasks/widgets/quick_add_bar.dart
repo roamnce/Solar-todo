@@ -37,6 +37,7 @@ import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_text_controller.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_details.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_compact_sheet.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_toolbar_layout.dart';
 import 'package:pomodoist/ui/tasks/widgets/voice_panel_motion.dart';
 import 'package:pomodoist/ui/tasks/widgets/voice_panel_clearance.dart';

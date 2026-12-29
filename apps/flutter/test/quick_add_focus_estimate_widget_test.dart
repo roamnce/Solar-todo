@@ -136,6 +136,35 @@ void main() {
     },
   );
 
+  testWidgets('forced inline mode opens the editor for a compact tray', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: QuickAddFocusEstimateChip(
+            estimate: 2,
+            manual: true,
+            workSeconds: 25 * 60,
+            enabled: true,
+            touchTargets: true,
+            forceExpanded: true,
+            onChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PageView), findsOneWidget);
+    expect(find.byTooltip('Increase estimate'), findsOneWidget);
+  });
+
   for (final dark in [false, true]) {
     testWidgets(
       'large text retains usable selection in ${dark ? 'dark' : 'light'} theme',
