@@ -713,7 +713,8 @@ class _ScopeTaskRows extends ConsumerWidget {
     final expansion = ref.watch(taskBranchViewModelProvider(scopeKey));
     // Input is already stably sorted. Apply its rank to both roots and siblings.
     final rank = {for (final (index, task) in tasks.indexed) task.id: index};
-    int compare(TaskItem a, TaskItem b) => rank[a.id]!.compareTo(rank[b.id]!);
+    int compare(TaskItem a, TaskItem b) =>
+        (rank[a.id] ?? tasks.length).compareTo(rank[b.id] ?? tasks.length);
     final rows = visibleTaskRows(
       const [],
       tasks,

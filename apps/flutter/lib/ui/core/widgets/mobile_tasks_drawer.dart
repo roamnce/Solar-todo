@@ -34,9 +34,9 @@ class MobileTasksDrawer extends ConsumerWidget {
             projects: AsyncLoading(),
             projectTaskCounts: {},
           );
-    final day = ref.watch(
-      todayViewModelProvider.select((state) => state.day),
-    ).day;
+    final day = dataReady
+        ? ref.watch(todayViewModelProvider.select((state) => state.day)).day
+        : DateTime.now().day;
     return Drawer(
       key: const Key('mobile-tasks-drawer'),
       width: 304,

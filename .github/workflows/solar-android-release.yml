@@ -78,6 +78,13 @@ jobs:
         working-directory: apps/flutter
         run: flutter pub get --enforce-lockfile
 
+      - name: Verify Android platform and environment startup contracts
+        working-directory: apps/flutter
+        run: >-
+          flutter test --no-pub
+          test/android_platform_test.dart
+          test/app_environment_test.dart
+
       - name: Decode personal release keystore
         env:
           SOLAR_ANDROID_KEYSTORE_BASE64: ${{ secrets.SOLAR_ANDROID_KEYSTORE_BASE64 }}
@@ -86,7 +93,7 @@ jobs:
           test -n "$SOLAR_ANDROID_KEYSTORE_BASE64" || { echo 'SOLAR_ANDROID_KEYSTORE_BASE64 secret is missing.' >&2; exit 1; }
           printf '%s' "$SOLAR_ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/solar-release.jks"
 
-      - name: Build signed production release APK
+      - name: Build signed local-first release APK
         working-directory: apps/flutter
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/solar-release.jks
@@ -96,10 +103,10 @@ jobs:
           POMODOIST_RELEASE: ${{ github.sha }}
         run: |
           flutter build apk --release \
-            --flavor production \
-            --target lib/main.dart \
+            --flavor development \
+            --target lib/main_development.dart \
             --build-name="${{ steps.meta.outputs.version }}" \
-            --dart-define=POMODOIST_ENVIRONMENT=production \
+            --dart-define=POMODOIST_ENVIRONMENT=local \
             --dart-define=WEB_APP_URL=https://app.pomodoist.com \
             --dart-define=POMODOIST_BILLING_CHANNEL=storekit \
             --dart-define=POMODOIST_RELEASE="$POMODOIST_RELEASE"
@@ -108,7 +115,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/release-out"
           apk_name="Solar-Todo-${{ steps.meta.outputs.tag }}-android.apk"
-          cp build/flutter/app/outputs/flutter-apk/app-production-release.apk "$RUNNER_TEMP/release-out/$apk_name"
+          cp build/flutter/app/outputs/flutter-apk/app-development-release.apk "$RUNNER_TEMP/release-out/$apk_name"
           (cd "$RUNNER_TEMP/release-out" && sha256sum "$apk_name" > "$apk_name.sha256")
           ls -lh "$RUNNER_TEMP/release-out"
 
