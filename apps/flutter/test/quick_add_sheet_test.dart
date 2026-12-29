@@ -6,7 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/data/repositories/projects/project_repository_impl.dart';
 import 'package:pomodoist/data/repositories/tasks/task_repository_impl.dart';
-import 'package:pomodoist/data/services/local/database/app_database.dart';
+import 'package:pomodoist/data/services/local/database/app_database.dart'
+    hide KanbanSettings;
 import 'package:pomodoist/data/services/local/outbox_service.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
@@ -16,9 +17,12 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:pomodoist/ui/core/localization/app_localizations.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_view_model.dart';
+import 'package:pomodoist/ui/tasks/view_models/quick_add_text_controller.dart';
+import 'package:pomodoist/ui/tasks/view_models/kanban_board_controller.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_bar.dart';
-import 'package:pomodoist/ui/tasks/widgets/quick_add_details.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_compact_sheet.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_dialog.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_project_picker.dart';
 import 'package:pomodoist/utils/clock.dart';
 
 import 'support/test_app.dart';
@@ -154,15 +158,16 @@ void main() {
           controller.selection,
           TextSelection.collapsed(offset: text.length),
         );
-        final details = tester.widget<QuickAddDetails>(
-          find.byType(QuickAddDetails),
-        );
         expect(
           const QuickAddParser()
               .parse(
                 controller.text,
                 now: DateTime(2026, 11, 6),
-                defaultDate: details.defaultDate,
+                defaultDate: tester
+                    .widget<QuickAddComposer>(
+                      find.byType(QuickAddComposer),
+                    )
+                    .defaultDate,
               )
               .schedule
               ?.displayDate,
@@ -227,7 +232,9 @@ void main() {
       'Report tomorrow',
     );
     expect(
-      tester.widget<QuickAddDetails>(find.byType(QuickAddDetails)).defaultDate,
+      tester
+          .widget<QuickAddComposer>(find.byType(QuickAddComposer))
+          .defaultDate,
       DateTime(2026, 11, 6),
     );
   });
@@ -248,7 +255,9 @@ void main() {
       'Report',
     );
     expect(
-      tester.widget<QuickAddDetails>(find.byType(QuickAddDetails)).defaultDate,
+      tester
+          .widget<QuickAddComposer>(find.byType(QuickAddComposer))
+          .defaultDate,
       isNull,
     );
   });
@@ -489,30 +498,38 @@ void main() {
           initialText: 'Review p4',
         );
         await tester.pumpAndSettle();
-        final buttons = find.descendant(
-          of: find.byType(QuickAddDetails),
-          matching: find.byType(ShadButton),
-        );
-        expect(buttons, findsNWidgets(5));
+        final buttons = find.byKey(const Key('quick-add-compact-date'));
+        expect(buttons, findsOneWidget);
+        for (final tray in [
+          CompactQuickAddTray.project,
+          CompactQuickAddTray.priority,
+          CompactQuickAddTray.focus,
+        ]) {
+          expect(
+            find.byKey(Key('quick-add-compact-${tray.name}')),
+            findsOneWidget,
+          );
+        }
+        expect(find.byKey(const Key('quick-add-comment-toggle')), findsOneWidget);
         expect(find.text('P4'), findsNothing);
         expect(find.byTooltip('Priority 4'), findsOneWidget);
         final rects = [
-          for (final element in buttons.evaluate())
-            tester.getRect(find.byWidget(element.widget)),
+          for (final tray in CompactQuickAddTray.values)
+            tester.getRect(
+              find.byKey(
+                tray == CompactQuickAddTray.comment
+                    ? const Key('quick-add-comment-toggle')
+                    : Key('quick-add-compact-${tray.name}'),
+              ),
+            ),
         ];
         for (final rect in rects) {
-          expect(rect.size, const Size(48, 48));
+          expect(rect.size.width, greaterThanOrEqualTo(44));
+          expect(rect.size.height, greaterThanOrEqualTo(44));
           expect(rect.top, rects.first.top);
           expect(rect.left, greaterThanOrEqualTo(20));
           expect(rect.right, lessThanOrEqualTo(width - 20));
           expect(rect.bottom, lessThanOrEqualTo(844 - 280));
-        }
-        for (final button in tester.widgetList<ShadButton>(buttons)) {
-          expect(button.child, isNull);
-          expect(
-            button.backgroundColor,
-            tester.element(find.byKey(_input)).appColors.surfaceTint,
-          );
         }
         await tester.tap(find.byIcon(LucideIcons.timer));
         await tester.pumpAndSettle();
@@ -593,7 +610,7 @@ void main() {
   );
 
   for (final expanded in [false, true]) {
-    testWidgets('mobile metadata opens at the bottom, expanded=$expanded', (
+    testWidgets('mobile metadata trays remain inline, expanded=$expanded', (
       tester,
     ) async {
       await _open(
@@ -603,55 +620,14 @@ void main() {
         reduceMotion: true,
       );
       if (expanded) await _swipe(tester, const Offset(0, -100));
-      await tester.tap(find.byIcon(LucideIcons.calendar));
-      await tester.pump();
-      await tester.pump();
-      Rect menu() => tester.getRect(
-        find
-            .ancestor(
-              of: find.text('Date and time'),
-              matching: find.byType(ShadDecorator),
-            )
-            .first,
-      );
-      // The shared popup enters with a 4 px translation, without changing sides.
-      expect(menu().bottom, closeTo(844 - 280 - 12, 4.1));
+      await tester.tap(find.byKey(const Key('quick-add-compact-date')));
       await tester.pumpAndSettle();
-      expect(menu().bottom, closeTo(844 - 280 - 12, 1));
-      for (final inset in [140.0, 0.0]) {
-        tester.view.viewInsets = FakeViewPadding(bottom: inset);
-        await tester.pumpAndSettle();
-        expect(menu().bottom, closeTo(844 - inset - 12, 1));
-      }
-      await tester.tap(find.text('Pick date'));
+      expect(find.byTooltip('Previous month'), findsOneWidget);
+      expect(find.text('Date and time'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('quick-add-compact-project')));
       await tester.pumpAndSettle();
-      final datePanel = find
-          .ancestor(
-            of: find.byKey(const Key('picker-date-input')),
-            matching: find.byType(ShadDecorator),
-          )
-          .last;
-      expect(tester.getRect(datePanel).bottom, closeTo(832, 1));
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(LucideIcons.hash));
-      await tester.pumpAndSettle();
-      final search = find.descendant(
-        of: find.byType(ShadInput),
-        matching: find.byType(EditableText),
-      );
-      expect(search, findsOneWidget);
-      expect(tester.widget<EditableText>(search).focusNode.hasFocus, isFalse);
-      final projectPanel = find
-          .ancestor(of: search, matching: find.byType(ShadDecorator))
-          .last;
-      expect(tester.getRect(projectPanel).bottom, closeTo(832, 1));
-      await tester.tap(search);
-      await tester.pumpAndSettle();
-      expect(tester.widget<EditableText>(search).focusNode.hasFocus, isTrue);
-      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-      await tester.pumpAndSettle();
-      expect(tester.getRect(projectPanel).bottom, closeTo(552, 1));
+      expect(find.byType(ShadInput), findsOneWidget);
+      expect(find.byTooltip('Previous month'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -661,7 +637,6 @@ void main() {
   ) async {
     await _open(tester);
     expect(_sheet(tester).height, lessThan(230));
-    expect(tester.getSize(find.byType(QuickAddDetails)).height, 0);
     final emptyHeight = _sheet(tester).height;
     await tester.enterText(
       find.byKey(_input),
@@ -669,11 +644,210 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('quick-add-comment-toggle')), findsOneWidget);
-    expect(tester.getSize(find.byType(QuickAddDetails)).height, greaterThan(0));
+    expect(find.byType(QuickAddCompactPanel), findsOneWidget);
     expect(_sheet(tester).height, greaterThan(emptyHeight));
     await tester.enterText(find.byKey(_input), '');
     await tester.pumpAndSettle();
     expect(_sheet(tester).height, closeTo(emptyHeight, 1));
+  });
+
+  testWidgets('compact toolbar switches between one inline tray and comments', (
+    tester,
+  ) async {
+    await _open(tester, initialText: 'Prepare report p2');
+    await tester.tap(find.byKey(const Key('quick-add-compact-priority')));
+    await tester.pumpAndSettle();
+    expect(find.text('Priority 1'), findsOneWidget);
+    expect(find.byTooltip('Previous month'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('quick-add-compact-date')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Previous month'), findsOneWidget);
+    expect(find.text('Priority 1'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('quick-add-comment-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('quick-add-comment-input')), findsOneWidget);
+    expect(find.byKey(const Key('quick-add-compact-date')), findsOneWidget);
+  });
+
+  testWidgets('compact comment is submitted as task description', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await tester.runAsync(db.ensureSeedData);
+    final outbox = DriftOutboxService(db);
+    final repository = DriftTaskRepository(db, outbox);
+    await _open(
+      tester,
+      useCase: QuickAddUseCase(
+        parser: const QuickAddParser(),
+        taskRepository: repository,
+        projectRepository: DriftProjectRepository(db, outbox),
+        now: () => DateTime(2026, 11, 6),
+      ),
+    );
+    await tester.enterText(find.byKey(_input), 'Prepare report');
+    await tester.tap(find.byKey(const Key('quick-add-comment-toggle')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('quick-add-comment-input')),
+      'Bring originals',
+    );
+    final taskFuture = repository
+        .watchTasks(const TaskQuery.all())
+        .firstWhere((tasks) => tasks.isNotEmpty);
+    await tester.tap(find.byKey(_submit));
+    final task = await tester.runAsync(() => taskFuture);
+    expect(task!.single.description, 'Bring originals');
+  });
+
+  testWidgets('compact date tray clears time and date tokens', (tester) async {
+    await _open(
+      tester,
+      initialText: 'Review 2026-11-06 10:30',
+      clock: FixedClock(DateTime(2026, 11, 6)),
+    );
+    final controller = tester.widget<TextField>(find.byKey(_input)).controller!;
+    await tester.tap(find.byKey(const Key('quick-add-compact-date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('All day'));
+    await tester.pumpAndSettle();
+    expect(
+      const QuickAddParser().parse(controller.text).schedule?.isAllDay,
+      isTrue,
+    );
+    await tester.tap(find.text('Clear date'));
+    await tester.pumpAndSettle();
+    expect(const QuickAddParser().parse(controller.text).schedule, isNull);
+  });
+
+  testWidgets('date tray follows an external month change while closed', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      initialText: 'Review 2026-11-06',
+      clock: FixedClock(DateTime(2026, 11, 6)),
+    );
+    final controller = tester.widget<TextField>(find.byKey(_input)).controller!;
+    await tester.tap(find.byKey(const Key('quick-add-compact-date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Next month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick-add-compact-date')));
+    await tester.pumpAndSettle();
+
+    controller.value = const TextEditingValue(text: 'Review 2027-01-06');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick-add-compact-date')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Jan'), findsOneWidget);
+  });
+
+  testWidgets('compact project search and external A to B change clear group', (
+    tester,
+  ) async {
+    final controller = QuickAddTextController()..text = 'Task';
+    String? kanbanStatusId = 'status-alpha';
+    final projects = [
+      _testProject(inboxProjectId, 'Inbox'),
+      _testProject('project-alpha', 'Alpha'),
+      _testProject('project-beta', 'Beta'),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          focusPresetsProvider.overrideWith((_) => Stream.value([])),
+          labelsProvider.overrideWith((_) => Stream.value(const <LabelItem>[])),
+          projectsProvider.overrideWith((_) => Stream.value(projects)),
+          kanbanScreenBoardProvider.overrideWith(
+            (_, _) => Stream.value(_testKanbanSnapshot(projects)),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => QuickAddCompactPanel(
+                controller: controller,
+                header: const SizedBox(height: 48),
+                input: TextField(controller: controller),
+                comment: null,
+                commentExpanded: false,
+                commentHasContent: false,
+                enabled: true,
+                defaultDate: null,
+                defaultPriority: null,
+                projectId: 'project-alpha',
+                kanbanStatusId: kanbanStatusId,
+                onChanged: () {},
+                onCommentToggle: () {},
+                onKanbanStatusChanged: (value) =>
+                    setState(() => kanbanStatusId = value),
+                onExpand: null,
+                submit: const SizedBox.shrink(),
+                expanded: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick-add-compact-project')));
+    await tester.pumpAndSettle();
+    final search = find.byType(ShadInput);
+    expect(search, findsOneWidget);
+    await tester.enterText(search, 'Beta');
+    await tester.pumpAndSettle();
+    final picker = find.byType(QuickAddProjectPicker);
+    expect(find.descendant(of: picker, matching: find.text('Alpha')), findsNothing);
+    expect(find.descendant(of: picker, matching: find.text('Beta')), findsWidgets);
+
+    controller.value = const TextEditingValue(text: 'Task #Beta');
+    await tester.pumpAndSettle();
+    expect(kanbanStatusId, isNull);
+  });
+
+  testWidgets('synthetic unassigned status is submitted as null', (tester) async {
+    String? submittedStatusId = 'unset';
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          quickAddViewModelProvider.overrideWith2(
+            (identity) => _CapturingQuickAdd(
+              identity,
+              (value) => submittedStatusId = value,
+            ),
+          ),
+          focusPresetsProvider.overrideWith((_) => Stream.value([])),
+          labelsProvider.overrideWith((_) => Stream.value(const <LabelItem>[])),
+          projectsProvider.overrideWith(
+            (_) => Stream.value(const <ProjectItem>[]),
+          ),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: QuickAddComposer(
+              compact: true,
+              initialText: 'Task',
+              kanbanStatusId: 'project-kanban-unassigned:project-alpha',
+              onCompleted: () {},
+              onCancel: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_submit));
+    await tester.pumpAndSettle();
+    expect(submittedStatusId, isNull);
   });
 
   testWidgets('swipe up retains draft, selection and focus and pins actions', (
@@ -777,7 +951,7 @@ void main() {
     await tester.enterText(find.byKey(_input), 'Prepare report');
     await tester.pumpAndSettle();
     final compact = _sheet(tester);
-    await tester.drag(find.byType(QuickAddDetails), const Offset(0, -120));
+    await tester.drag(find.byType(QuickAddCompactPanel), const Offset(0, -120));
     await tester.pumpAndSettle();
     expect(_sheet(tester), compact);
     await tester.drag(find.byKey(_input), const Offset(0, 120));
@@ -852,6 +1026,51 @@ void main() {
     await _swipe(tester, const Offset(0, 100));
     expect(_sheet(tester), initial);
   });
+}
+
+ProjectItem _testProject(String id, String name) => ProjectItem(
+  id: id,
+  userId: 'user-1',
+  name: name,
+  orderKey: id,
+  createdAt: DateTime(2026, 1, 1),
+  updatedAt: DateTime(2026, 1, 1),
+);
+
+KanbanBoardSnapshot _testKanbanSnapshot(List<ProjectItem> projects) {
+  final now = DateTime(2026, 1, 1);
+  return KanbanBoardSnapshot(
+    statuses: const [],
+    settings: KanbanSettings(
+      id: 'kanban-settings-test',
+      userId: 'user-1',
+      selectedProjectIds: const [],
+      focusStatusLabelId: '',
+      createdAt: now,
+      updatedAt: now,
+    ),
+    focusedStatusId: '',
+    availableProjects: projects,
+    cardsByStatusId: const {},
+  );
+}
+
+class _CapturingQuickAdd extends QuickAddViewModel {
+  _CapturingQuickAdd(super.identity, this.onSubmitted);
+
+  final ValueChanged<String?> onSubmitted;
+
+  @override
+  Future<String?> submit({
+    int? priority,
+    DateTime? defaultDate,
+    String? projectId,
+    String? kanbanStatusId,
+    String? labelId,
+  }) async {
+    onSubmitted(kanbanStatusId);
+    return 'task-1';
+  }
 }
 
 class _SavingQuickAdd extends QuickAddViewModel {

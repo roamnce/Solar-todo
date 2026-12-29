@@ -7,8 +7,11 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/core/localization/app_l10n.dart';
+import 'package:pomodoist/ui/core/localization/app_localizations.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_details_view_model.dart';
+import 'package:pomodoist/domain/models/tasks/project_colors.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_color_picker.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_icon.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
 
@@ -21,6 +24,7 @@ class QuickAddProjectPicker extends StatefulWidget {
     required this.onSelected,
     required this.onClose,
     this.touchTargets = false,
+    this.maxHeight,
   });
 
   final List<ProjectItem> projects;
@@ -29,6 +33,7 @@ class QuickAddProjectPicker extends StatefulWidget {
   final ValueChanged<String> onSelected;
   final VoidCallback onClose;
   final bool touchTargets;
+  final double? maxHeight;
 
   @override
   State<QuickAddProjectPicker> createState() => _QuickAddProjectPickerState();
@@ -88,7 +93,7 @@ class _QuickAddProjectPickerState extends State<QuickAddProjectPicker> {
         child: Focus(
           onKeyEvent: _onKey,
           child: SizedBox(
-            width: 360,
+            width: widget.touchTargets ? double.infinity : 360,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -115,8 +120,9 @@ class _QuickAddProjectPickerState extends State<QuickAddProjectPicker> {
                     },
                   ),
                 ),
-                Flexible(
-                  child: SingleChildScrollView(
+                if (widget.maxHeight == null)
+                  Flexible(
+                    child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
@@ -163,7 +169,18 @@ class _QuickAddProjectPickerState extends State<QuickAddProjectPicker> {
                                     ),
                                   ),
                                   onPressed: () => _choose(project),
-                                  leading: project.id == inboxProjectId
+                                  leading: widget.touchTargets
+                                      ? Container(
+                                          width: 16,
+                                          height: 16,
+                                          decoration: BoxDecoration(
+                                            color: projectColorValue(
+                                              effectiveProjectColor(project),
+                                            ),
+                                            shape: BoxShape.circle,
+                                          ),
+                                        )
+                                      : project.id == inboxProjectId
                                       ? Icon(
                                           LucideIcons.inbox,
                                           size: 20,
@@ -197,9 +214,109 @@ class _QuickAddProjectPickerState extends State<QuickAddProjectPicker> {
                           ),
                       ],
                     ),
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: widget.maxHeight!),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (projects.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Text(
+                                l10n.noProjects,
+                                style: TextStyle(color: colors.secondaryText),
+                              ),
+                            ),
+                          for (final project in projects)
+                            _projectRow(
+                              context,
+                              project,
+                              l10n,
+                              colors,
+                              projectColor,
+                              rowHeight,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _projectRow(
+    BuildContext context,
+    ProjectItem project,
+    AppLocalizations l10n,
+    AppThemePalette colors,
+    Color projectColor,
+    double rowHeight,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Semantics(
+        selected: project.id == widget.selectedProjectId,
+        child: Tooltip(
+          message: widget.projectToken(project.name) == null
+              ? l10n.quickAddProjectNameUnsupported
+              : project.displayName(l10n),
+          child: ShadButton.ghost(
+            height: rowHeight,
+            mainAxisAlignment: MainAxisAlignment.start,
+            enabled: widget.projectToken(project.name) != null,
+            foregroundColor: colors.primaryText,
+            hoverForegroundColor: colors.primaryText,
+            pressedForegroundColor: colors.primaryText,
+            backgroundColor: project.id == widget.selectedProjectId
+                ? colors.quickAddBackground(projectColor)
+                : colors.surface,
+            hoverBackgroundColor: colors.surfaceHover,
+            pressedBackgroundColor: colors.surfaceHover,
+            decoration: ShadDecoration(
+              border: ShadBorder.all(
+                color: project.id == widget.selectedProjectId
+                    ? colors.quickAddBorder(projectColor)
+                    : Colors.transparent,
+                radius: BorderRadius.circular(8),
+              ),
+            ),
+            onPressed: () => _choose(project),
+            leading: widget.touchTargets
+                ? Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: projectColorValue(effectiveProjectColor(project)),
+                      shape: BoxShape.circle,
+                    ),
+                  )
+                : project.id == inboxProjectId
+                ? Icon(LucideIcons.inbox, size: 20, color: projectColor)
+                : ProjectIconView(project: project),
+            child: Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      project.displayName(l10n),
+                      textAlign: TextAlign.start,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (project.id == widget.selectedProjectId)
+                    Icon(LucideIcons.check, size: 18, color: projectColor),
+                ],
+              ),
             ),
           ),
         ),

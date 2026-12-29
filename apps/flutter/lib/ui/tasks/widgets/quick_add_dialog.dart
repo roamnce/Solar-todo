@@ -25,6 +25,7 @@ class _SidebarQuickAddDialog extends StatefulWidget {
     this.defaultDate,
     this.defaultPriority,
     this.projectId,
+    this.kanbanStatusId,
     this.labelId,
     super.key,
   });
@@ -37,6 +38,7 @@ class _SidebarQuickAddDialog extends StatefulWidget {
   final DateTime? defaultDate;
   final int? defaultPriority;
   final String? projectId;
+  final String? kanbanStatusId;
   final String? labelId;
 
   @override
@@ -158,6 +160,7 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
       defaultDate: widget.defaultDate,
       defaultPriority: widget.defaultPriority,
       projectId: widget.projectId,
+      kanbanStatusId: widget.kanbanStatusId,
       labelId: widget.labelId,
       onCompleted: widget.onClose,
       onCancel: widget.onClose,
@@ -278,6 +281,7 @@ Future<void> showQuickAddDialog(
   DateTime? defaultDate,
   int? defaultPriority,
   String? projectId,
+  String? kanbanStatusId,
   String? labelId,
 }) {
   final location = GoRouter.maybeOf(
@@ -340,6 +344,7 @@ Future<void> showQuickAddDialog(
       defaultDate: defaultDate,
       defaultPriority: defaultPriority,
       projectId: projectId,
+      kanbanStatusId: kanbanStatusId,
       labelId: labelId,
     ),
   );

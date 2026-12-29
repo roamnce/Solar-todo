@@ -21,6 +21,7 @@ class QuickAddFocusEstimateChip extends StatefulWidget {
     this.desktop = false,
     this.iconsOnly = false,
     this.toolbarBuilder,
+    this.forceExpanded = false,
   });
 
   final int? estimate;
@@ -31,6 +32,7 @@ class QuickAddFocusEstimateChip extends StatefulWidget {
   final bool desktop;
   final bool iconsOnly;
   final Widget Function(Widget trigger)? toolbarBuilder;
+  final bool forceExpanded;
   final ValueChanged<int?> onChanged;
 
   @override
@@ -351,7 +353,8 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
     final label = widget.estimate == null
         ? l10n.quickAddFocusEstimate
         : l10n.quickAddEstimatedPomodoros(widget.estimate!);
-    if (_inline && _expanded && widget.toolbarBuilder == null) {
+    final expanded = widget.forceExpanded || _expanded;
+    if (_inline && expanded && widget.toolbarBuilder == null) {
       return _editor(context);
     }
     final trigger = _buildTrigger(context, label, foreground, style);
@@ -361,7 +364,7 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           widget.toolbarBuilder!(trigger),
-          if (_expanded) _editor(context),
+          if (expanded) _editor(context),
         ],
       );
     }
