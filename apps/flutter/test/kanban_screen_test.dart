@@ -111,6 +111,23 @@ void main() {
     expect(harness.tasks.created.single.projectId, inboxProjectId);
   });
 
+  testWidgets('project Kanban cards render without system status columns', (
+    tester,
+  ) async {
+    await _pumpKanban(
+      tester,
+      width: 1200,
+      projectId: inboxProjectId,
+    );
+
+    expect(find.byKey(const Key('kanban-card-task-focus')), findsOneWidget);
+    expect(
+      find.byKey(const Key('kanban-card-menu-task-focus')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('renders one column per status with two projects on the board', (
     tester,
   ) async {
@@ -463,6 +480,7 @@ Future<_KanbanHarness> _pumpKanban(
   Locale locale = const Locale('en'),
   double textScale = 1,
   bool activeFocus = false,
+  String? projectId,
   KanbanBoardSnapshot? snapshot,
   TaskSchedule? taskSchedule,
   DateTime? now,
@@ -509,7 +527,7 @@ Future<_KanbanHarness> _pumpKanban(
         locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: KanbanScreen()),
+        home: Scaffold(body: KanbanScreen(projectId: projectId)),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,

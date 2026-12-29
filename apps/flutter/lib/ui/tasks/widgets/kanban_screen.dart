@@ -1382,11 +1382,29 @@ class _CardMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final done = statuses.firstWhere((candidate) => candidate.isDone);
-    final restoreTarget = statuses.firstWhere(
-      (candidate) => !candidate.isDone && !candidate.isBacklog,
-      orElse: () => statuses.firstWhere((candidate) => candidate.isBacklog),
-    );
+    KanbanStatus? done;
+    KanbanStatus? restoreTarget;
+    for (final candidate in statuses) {
+      if (candidate.isDone) {
+        done = candidate;
+        break;
+      }
+    }
+    for (final candidate in statuses) {
+      if (!candidate.isDone && !candidate.isBacklog) {
+        restoreTarget = candidate;
+        break;
+      }
+    }
+    if (restoreTarget == null) {
+      for (final candidate in statuses) {
+        if (candidate.isBacklog) {
+          restoreTarget = candidate;
+          break;
+        }
+      }
+    }
+    final completionTarget = card.task.isCompleted ? restoreTarget : done;
     return AppActionMenu(
       key: Key('kanban-card-menu-${card.task.id}'),
       tooltip: context.l10n.kanbanTaskActions,
@@ -1408,24 +1426,22 @@ class _CardMenu extends StatelessWidget {
                 ),
               ),
             ),
-        ShadContextMenuItem(
-          leading: Icon(
-            card.task.isCompleted
-                ? LucideIcons.rotateCcw
-                : LucideIcons.circleCheck,
-          ),
-          onPressed: () => unawaited(
-            onMove(
-              card.task.id,
-              card.task.isCompleted ? restoreTarget.id : done.id,
+        if (completionTarget != null)
+          ShadContextMenuItem(
+            leading: Icon(
+              card.task.isCompleted
+                  ? LucideIcons.rotateCcw
+                  : LucideIcons.circleCheck,
+            ),
+            onPressed: () => unawaited(
+              onMove(card.task.id, completionTarget.id),
+            ),
+            child: Text(
+              card.task.isCompleted
+                  ? context.l10n.markOpen
+                  : context.l10n.markComplete,
             ),
           ),
-          child: Text(
-            card.task.isCompleted
-                ? context.l10n.markOpen
-                : context.l10n.markComplete,
-          ),
-        ),
         ShadContextMenuItem(
           enabled: !card.task.isCompleted,
           leading: const Icon(LucideIcons.timer),
