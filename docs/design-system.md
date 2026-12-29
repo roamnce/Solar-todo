@@ -654,15 +654,12 @@ second header row; preserve the centered title and drawer/Add positions. Keep
 search, archive and map-specific filters below the header without repeating
 its controls. Wide layouts and fullscreen maps retain their existing chrome.
 
-Today keeps the title itself centered, with the localized abbreviated weekday
-on the leading side and the day number above the abbreviated month on the
-trailing side. Keep the standard drawer and overflow buttons unchanged.
-Use a 20 px bold title, `titleMedium` semibold day number and `bodySmall`
-secondary weekday/month. Equal flexible columns beside the title preserve its
-center. The date stack uses single-height text and a 4 px gap to fit the existing
-52 px minimum header without extra vertical padding. Preserve text scaling and
-the title's two-line allowance, with the full date available to assistive
-technology and in a tooltip.
+Today, Inbox, Upcoming and project task views share a leading-aligned compact
+heading. Show the pending count below the title, or the full selected date on
+Upcoming. Keep the drawer at the leading edge and Search and More at the
+trailing edge. Let the header grow from a minimum of 56 px with text scaling.
+Use `accentTint` behind More when Kanban is active. Map and Files retain their
+centered project heading.
 
 ### Compact task creation
 
@@ -850,14 +847,16 @@ above bottom navigation on compact layouts and below content on wide layouts.
 Completed-today rows form a collapsed group with independent selection, using
 the local completion day.
 
-Below the 820 px shell breakpoint on iOS, Android, and web, show the localized
-weekday and stacked day/month beside the centered shell title, omitting the
-duplicate date from the list. Standalone compact lists retain their date. Open the daily summary
-and priority order control in a full-width, safe-area-aware bottom sheet from the
-overflow button in the shell header. Use the
-shell's floating Add task button as the single visible entry point, including
-empty states. Both the button and the Quick Add shortcut default to the current
-local day. Reserve enough scroll clearance for the button.
+Below the 820 px shell breakpoint on iOS, Android, and web, use the same compact
+task header for Today, Inbox, Upcoming and project task views. Today is a clean
+left-aligned title followed by its pending-task count, with the drawer, search
+and overflow actions kept in the same row. The header no longer uses a three-part
+weekday, title and day/month composition. A selected Upcoming date uses its full
+localized date as the secondary line. Open the scope options from the overflow
+button in a full-width, safe-area-aware bottom sheet. Use the shell's floating
+Add task button as the single visible entry point, including empty states. Both
+the button and the Quick Add shortcut default to the current local day. Reserve
+enough scroll clearance for the button.
 
 Keep shared task rows, ordering, branch disclosure, completion controls and task
 actions. Compact Today rows show the title, timing and blocking indicators.

@@ -6,8 +6,11 @@ import 'package:pomodoist/ui/distractions/view_models/distraction_view_model.dar
 import 'package:pomodoist/ui/core/widgets/compact_task_button_location.dart';
 import 'package:pomodoist/ui/core/widgets/compact_shell_layout.dart';
 import 'package:pomodoist/ui/core/widgets/compact_shell_title.dart';
-import 'package:pomodoist/ui/planning/widgets/today_screen.dart'
-    show TodayOptionsButton, TodayShellTitle;
+import 'package:pomodoist/routing/route_date.dart';
+import 'package:pomodoist/domain/models/tasks/task_models.dart';
+import 'package:pomodoist/ui/planning/view_models/today_view_model.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_scope_view_options.dart';
+import 'package:pomodoist/ui/tasks/widgets/task_scope_options_sheet.dart';
 
 import 'package:pomodoist/ui/tasks/view_models/project_view_model.dart';
 import 'dart:async';
@@ -1173,6 +1176,37 @@ class _ShellTopBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final uri = Uri.parse(location);
+    final compactScope = switch (uri.pathSegments) {
+      ['today'] => 'today',
+      ['inbox'] => 'inbox',
+      ['upcoming'] => 'upcoming',
+      _ => null,
+    };
+    if (compactScope != null &&
+        pageTitle != null &&
+        usesCompactMobileLayout(context)) {
+      // The shell receives only the path from the router.
+      final route = compactScope == 'upcoming' && GoRouter.maybeOf(context) != null
+          ? GoRouterState.of(context).uri
+          : uri;
+      final query = _compactScopeQuery(route, compactScope, ref);
+      final tasks = ref.watch(taskScopeTasksProvider(query));
+      final count = tasks.value?.where((task) => !task.isCompleted).length ?? 0;
+      final subtitle = compactScope == 'upcoming' && query.date != null
+          ? MaterialLocalizations.of(context).formatFullDate(query.date!)
+          : taskScopeLocalized(
+              context,
+              '$count 项待办',
+              '$count ${count == 1 ? 'task' : 'tasks'}',
+            );
+      return TaskScopeHeader(
+        scopeKey: compactScope,
+        title: pageTitle!,
+        subtitle: subtitle,
+        onMenuPressed: onMenuPressed,
+      );
+    }
     final compactKanban =
         location == '/kanban' &&
         MediaQuery.sizeOf(context).width < compactShellBreakpoint;
@@ -1209,8 +1243,6 @@ class _ShellTopBar extends ConsumerWidget {
                   ? null
                   : habitsHeader
                   ? const HabitsShellTitle()
-                  : location == '/today'
-                  ? const TodayShellTitle()
                   : Semantics(
                       header: true,
                       label: title,
@@ -1228,13 +1260,6 @@ class _ShellTopBar extends ConsumerWidget {
                     ),
             ),
           ),
-          if (pageTitle != null && location == '/today')
-            const PositionedDirectional(
-              end: 0,
-              top: 0,
-              bottom: 0,
-              child: Center(child: TodayOptionsButton()),
-            ),
           if (compactKanban)
             PositionedDirectional(
               end: 0,
@@ -1278,6 +1303,20 @@ class _ShellTopBar extends ConsumerWidget {
       ),
     );
   }
+}
+
+TaskQuery _compactScopeQuery(Uri uri, String scope, WidgetRef ref) {
+  if (scope == 'today') {
+    final day = ref.watch(todayViewModelProvider.select((state) => state.day));
+    return TaskQuery(kind: TaskQueryKind.today, now: day);
+  }
+  if (scope == 'upcoming') {
+    final date = parseRouteDate(uri.queryParameters['date']);
+    if (date != null) return TaskQuery.day(date);
+    final day = ref.watch(todayViewModelProvider.select((state) => state.day));
+    return TaskQuery(kind: TaskQueryKind.upcoming, now: day);
+  }
+  return const TaskQuery.inbox();
 }
 
 class _ShellMenuButton extends StatelessWidget {

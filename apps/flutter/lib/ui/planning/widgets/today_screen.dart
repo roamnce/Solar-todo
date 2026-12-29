@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' as intl;
-import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons, ShadSwitch;
-import 'package:pomodoist/ui/core/themes/app_motion.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_scope_view_options.dart';
+import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 import 'package:pomodoist/ui/core/widgets/compact_shell_layout.dart';
-import 'package:pomodoist/ui/tasks/widgets/task_blocking_controls.dart';
 import 'package:pomodoist/ui/tasks/view_models/task_branch_rows.dart';
 import 'package:pomodoist/ui/tasks/view_models/task_branch_view_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,9 +11,12 @@ import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/planning/view_models/today_view_model.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
+import 'package:pomodoist/ui/core/widgets/action_feedback.dart';
+import 'package:pomodoist/ui/tasks/widgets/compact_scope_kanban_view.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_list_item.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_list_view.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_selection_region.dart';
+import 'package:pomodoist/ui/tasks/widgets/task_scope_options_sheet.dart';
 
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
@@ -28,196 +29,63 @@ class TodayScreen extends ConsumerWidget {
     final query = TaskQuery(kind: TaskQueryKind.today, now: today);
     final hasCompleted = viewState.hasCompleted;
     final compact = usesCompactMobileLayout(context);
-    final showDetails = compact && ref.watch(todayTaskDetailsProvider);
-    final shellHeading = compact && CompactShellHeading.isShown(context);
-    final dates = MaterialLocalizations.of(context);
+    if (compact) {
+      final tasks = ref.watch(taskScopeTasksProvider(query));
+      final completed = ref.watch(completedTodayViewModelProvider(today));
+      final open = tasks.value ?? const <TaskItem>[];
+      final overdue = <TaskItem>[];
+      final current = <TaskItem>[];
+      for (final task in open) {
+        if (task.isDeleted || task.isCompleted) continue;
+        if (task.dueDate?.isBefore(today) ?? false) {
+          overdue.add(task);
+        } else {
+          current.add(task);
+        }
+      }
+      return CompactScopeKanbanView(
+        scopeKey: 'today',
+        title: l10n.navToday,
+        tasks: current,
+        taskState: tasks,
+        completedTasks: completed,
+        overdueTasks: overdue,
+        today: today,
+        onRescheduleOverdue: overdue.isEmpty
+            ? null
+            : () async {
+                final result = await ref
+                    .read(todayViewModelProvider.notifier)
+                    .rescheduleOverdueToToday(overdue, today);
+                if (!context.mounted) return;
+                showActionFeedback(
+                  context,
+                  message: taskScopeLocalized(
+                    context,
+                    '已顺延 ${result.moved} 项，失败 ${result.failed} 项',
+                    'Rescheduled ${result.moved}, failed ${result.failed}',
+                  ),
+                  icon: result.failed == 0
+                      ? LucideIcons.check
+                      : LucideIcons.circleAlert,
+                );
+              },
+        onRetryTasks: () => retryTaskScopeQuery(ref, query),
+      );
+    }
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1200),
         child: TaskListView(
           title: l10n.navToday,
-          subtitle: shellHeading
-              ? null
-              : compact
-              ? dates.formatMediumDate(today)
-              : dates.formatFullDate(today),
-          subtitleSemanticsLabel: compact ? dates.formatFullDate(today) : null,
+          subtitle: MaterialLocalizations.of(context).formatFullDate(today),
           query: query,
           emptyMessage: hasCompleted ? l10n.todayEmptyCompletedTitle : null,
           emptyDescription: hasCompleted
               ? l10n.todayEmptyCompletedDescription
               : null,
-          showQuickAdd: !compact,
-          quietToday: compact,
-          showTodayDetails: showDetails,
-          titleTrailing: compact && !CompactShellHeading.isShown(context)
-              ? const TodayOptionsButton()
-              : null,
-          headerAddon: compact ? null : _TodayContext(query: query),
-          footerAddon: _CompletedToday(
-            day: today,
-            compact: compact,
-            showDetails: showDetails,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class TodayShellTitle extends ConsumerWidget {
-  const TodayShellTitle({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final day = ref.watch(todayViewModelProvider.select((state) => state.day));
-    final dates = MaterialLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    final locale = context.l10n.localeName;
-    final dateStyle = textTheme.bodySmall?.copyWith(
-      color: context.appColors.secondaryText,
-      height: 1,
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) => Row(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 4),
-              child: ExcludeSemantics(
-                child: Text(
-                  intl.DateFormat.E(locale).format(day),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: dateStyle,
-                ),
-              ),
-            ),
-          ),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: constraints.maxWidth * .6),
-            child: Semantics(
-              header: true,
-              label: context.l10n.navToday,
-              excludeSemantics: true,
-              child: Text(
-                context.l10n.navToday,
-                key: const Key('shell-page-title'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: textTheme.titleLarge?.copyWith(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 4),
-              child: Tooltip(
-                message: dates.formatFullDate(day),
-                excludeFromSemantics: true,
-                child: Semantics(
-                  label: dates.formatFullDate(day),
-                  excludeSemantics: true,
-                  child: Column(
-                    key: const Key('today-shell-date'),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        dates.formatDecimal(day.day),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          height: 1,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        intl.DateFormat.MMM(locale).format(day),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: dateStyle,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class TodayOptionsButton extends StatelessWidget {
-  const TodayOptionsButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    return IconButton(
-      key: const Key('today-options'),
-      tooltip: l10n.taskMore,
-      icon: const Icon(LucideIcons.ellipsis),
-      onPressed: () => showModalBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        useSafeArea: true,
-        isScrollControlled: true,
-        showDragHandle: true,
-        constraints: const BoxConstraints(minWidth: double.infinity),
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-          side: BorderSide(color: context.appColors.border),
-        ),
-        backgroundColor: context.appColors.surface,
-        sheetAnimationStyle: AnimationStyle(
-          duration: AppMotion.duration(context, AppMotion.panel),
-          reverseDuration: AppMotion.duration(context, AppMotion.panel),
-        ),
-        builder: (context) => SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-            child: Consumer(
-              builder: (context, ref, child) {
-                final day = ref.watch(
-                  todayViewModelProvider.select((state) => state.day),
-                );
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(l10n.navToday, style: textTheme.titleLarge),
-                    const SizedBox(height: 12),
-                    _TodayContext(
-                      query: TaskQuery(kind: TaskQueryKind.today, now: day),
-                    ),
-                    const SizedBox(height: 8),
-                    const TaskPriorityCascadeControl(),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: ShadSwitch(
-                        key: const Key('today-task-details'),
-                        label: Text(l10n.todayShowTaskDetails),
-                        value: ref.watch(todayTaskDetailsProvider),
-                        onChanged: ref
-                            .read(todayTaskDetailsProvider.notifier)
-                            .setVisible,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
+          headerAddon: _TodayContext(query: query),
+          footerAddon: _CompletedToday(day: today),
         ),
       ),
     );
@@ -253,14 +121,8 @@ class _TodayContext extends ConsumerWidget {
 }
 
 class _CompletedToday extends ConsumerStatefulWidget {
-  const _CompletedToday({
-    required this.day,
-    required this.compact,
-    required this.showDetails,
-  });
+  const _CompletedToday({required this.day});
   final DateTime day;
-  final bool compact;
-  final bool showDetails;
   @override
   ConsumerState<_CompletedToday> createState() => _CompletedTodayState();
 }
@@ -307,7 +169,6 @@ class _CompletedTodayState extends ConsumerState<_CompletedToday> {
                 previousRow: rows[index - 1],
                 nextDepth: rows[index].depth,
                 nextRow: rows[index],
-                quietDay: widget.compact && !widget.showDetails ? day : null,
               ),
             TaskListItem(
               key: ValueKey(rows[index].task.id),
@@ -315,10 +176,6 @@ class _CompletedTodayState extends ConsumerState<_CompletedToday> {
               hierarchy: rows[index],
               branchScope: scope,
               depth: rows[index].displayDepth,
-              quietDay: widget.compact ? day : null,
-              presentation: widget.showDetails
-                  ? TaskListItemPresentation.agenda
-                  : TaskListItemPresentation.standard,
             ),
           ],
         ],

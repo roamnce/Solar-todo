@@ -20,6 +20,7 @@ import 'package:pomodoist/domain/use_cases/quick_add/quick_add_use_case.dart';
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/tasks/widgets/upcoming_screen.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_scope_view_options.dart';
 import 'package:pomodoist/ui/core/localization/app_localizations.dart';
 import 'package:pomodoist/ui/core/localization/app_localizations_ar.dart';
 import 'package:pomodoist/ui/core/localization/app_localizations_ru.dart';
@@ -112,6 +113,7 @@ void main() {
         completedTasks: [todayDone, duplicateCompleted],
       );
 
+      await _showAgendaOptions(tester, completed: true);
       expect(find.text('Past open'), findsNothing);
       expect(find.text('Today completed'), findsOneWidget);
       expect(find.text('Future open'), findsOneWidget);
@@ -673,6 +675,7 @@ void main() {
       projects: [_project('work', 'Work', color: '#3B82F6')],
     );
 
+    await _showAgendaOptions(tester, details: true);
     expect(find.text('Plan launch'), findsOneWidget);
     expect(find.text('Work'), findsOneWidget);
     expect(find.text('14:00'), findsOneWidget);
@@ -811,6 +814,7 @@ void main() {
       completedTasks: [todayCompleted],
     );
 
+    await _showAgendaOptions(tester, completed: true);
     final todaySemantics = tester.getSemantics(
       find.byKey(const ValueKey('upcoming-calendar-day-2030-01-10')),
     );
@@ -824,6 +828,21 @@ void main() {
     expect(find.text('Today completed task'), findsOneWidget);
     semantics.dispose();
   });
+}
+
+Future<void> _showAgendaOptions(
+  WidgetTester tester, {
+  bool completed = false,
+  bool details = false,
+}) async {
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(UpcomingScreen)),
+    listen: false,
+  );
+  container.read(taskScopeViewOptionsProvider('upcoming').notifier)
+    ..setShowCompleted(completed)
+    ..setShowTaskDetails(details);
+  await tester.pumpAndSettle();
 }
 
 Future<UpcomingTestHarness> pumpUpcomingForTest(

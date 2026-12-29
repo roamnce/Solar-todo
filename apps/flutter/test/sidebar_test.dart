@@ -204,9 +204,11 @@ void main() {
         await _pumpFrames(tester);
         expect(tester.widget<Text>(pageTitle).data, title);
         expect(duplicateHeading(title), findsNothing);
-        expect(tester.getCenter(pageTitle).dx, 195);
         if (location == '/project/work') {
-          expect(tester.getSize(pageTitle).height, greaterThan(52));
+          expect(tester.getCenter(pageTitle).dx, lessThan(195));
+          expect(tester.widget<Text>(pageTitle).overflow, TextOverflow.ellipsis);
+        } else {
+          expect(tester.getCenter(pageTitle).dx, 195);
         }
       }
 
@@ -228,21 +230,25 @@ void main() {
   );
 
   testWidgets(
-    'project view picker switches views while keeping the name centered',
+    'project task headings align left while Map and Files remain centered',
     (tester) async {
       await _pumpApp(tester, size: const Size(390, 800));
       final title = find.byKey(const Key('shell-page-title'));
       GoRouter.of(tester.element(title)).go('/project/work');
       await _pumpFrames(tester);
       final picker = find.byKey(const Key('project-view-picker'));
-      for (final label in ['Map', 'Files', 'List']) {
-        expect(tester.getCenter(title).dx, 195);
+      expect(tester.getCenter(title).dx, lessThan(195));
+      for (final label in ['Map', 'Files', 'List', 'Kanban']) {
         await tester.tap(picker);
         await _pumpFrames(tester);
         await tester.tap(find.text(label).hitTestable().first);
         await _pumpFrames(tester);
         expect(tester.widget<IconButton>(picker).tooltip, label);
-        expect(tester.getCenter(title).dx, 195);
+        if (label == 'Map' || label == 'Files') {
+          expect(tester.getCenter(title).dx, 195);
+        } else {
+          expect(tester.getCenter(title).dx, lessThan(195));
+        }
       }
       await _disposeApp(tester);
     },

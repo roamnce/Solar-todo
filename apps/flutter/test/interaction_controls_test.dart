@@ -3447,12 +3447,16 @@ void main() {
     );
 
     final lastTask = find.text('Scroll task 18');
+    final list = find.byKey(const Key('compact-scope-list'));
     await tester.scrollUntilVisible(
       lastTask,
       420,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.descendant(
+        of: list,
+        matching: find.byType(Scrollable),
+      ).first,
     );
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await tester.drag(list, const Offset(0, -500));
     await _pumpFrames(tester);
 
     final surface = find.byKey(const Key('mini-focus-player-surface'));

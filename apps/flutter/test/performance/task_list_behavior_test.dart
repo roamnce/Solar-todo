@@ -12,6 +12,8 @@ import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_list_item.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_selection_region.dart';
 import 'package:pomodoist/ui/tasks/view_models/task_subtask_progress.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_scope_view_options.dart';
+import 'package:pomodoist/ui/tasks/widgets/upcoming_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../testing/fakes/fake_task_repository.dart';
 import '../upcoming_screen_test.dart' show pumpUpcomingForTest;
@@ -307,6 +309,14 @@ void main() {
       settle: false,
     );
     stream.add([parent, child]);
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(UpcomingScreen)),
+      listen: false,
+    );
+    container
+        .read(taskScopeViewOptionsProvider('upcoming').notifier)
+        .setShowTaskDetails(true);
     await tester.pumpAndSettle();
     expect(find.text('0/1'), findsOneWidget);
     stream.add([parent]);

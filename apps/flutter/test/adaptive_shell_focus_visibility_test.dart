@@ -50,6 +50,11 @@ void main() {
           size: Size(action == 'floating button' ? 390 : 1200, 900),
           initialLocation: location,
         );
+        if (action == 'floating button' && location.startsWith('/upcoming')) {
+          final header = tester.element(find.byKey(const Key('shell-page-title')));
+          final date = MaterialLocalizations.of(header).formatFullDate(day);
+          expect(find.text(date), findsOneWidget);
+        }
         if (action == 'shortcut') {
           await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
           await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
@@ -107,7 +112,7 @@ void main() {
         ),
         findsNothing,
       );
-      expect(tester.getCenter(shellTitle).dx, width / 2);
+      expect(tester.getCenter(shellTitle).dx, lessThan(width / 2));
       expect(tester.getCenter(options).dx, greaterThan(width / 2));
       expect(find.byType(EditableText), findsNothing);
       expect(summary, findsNothing);
@@ -115,16 +120,19 @@ void main() {
       expect(_miniPlayerSurface, findsOneWidget);
       await tester.tap(options);
       await _pumpShellFrame(tester);
-      expect(summary, findsOneWidget);
+      expect(summary, findsNothing);
       final sheet = tester.getRect(find.byType(BottomSheet));
       expect(sheet.left, 0);
       expect(sheet.right, width);
       expect(sheet.bottom, 850);
-      expect(
-        find.byKey(const ValueKey('task-priority-cascade')),
-        findsOneWidget,
-      );
-      Navigator.of(tester.element(summary)).pop();
+      expect(find.byKey(const Key('scope-view-list')), findsOneWidget);
+      expect(find.byKey(const Key('scope-view-kanban')), findsOneWidget);
+      expect(find.byKey(const Key('scope-sort-priority')), findsOneWidget);
+      expect(find.byKey(const Key('scope-show-details')), findsOneWidget);
+      expect(find.byKey(const Key('scope-show-completed')), findsOneWidget);
+      Navigator.of(
+        tester.element(find.byKey(const Key('scope-view-list'))),
+      ).pop();
       await _pumpShellFrame(tester);
       if (width == 390) {
         await tester.tap(quickAdd);
@@ -190,6 +198,7 @@ void main() {
       );
       Finder timing(String id) => find.byKey(ValueKey('task-time-label-$id'));
       expect(timing('parent'), findsNothing);
+      expect(find.byKey(const ValueKey('overdue')), findsOneWidget);
       expect(
         find.descendant(
           of: timing('overdue'),
@@ -216,6 +225,7 @@ void main() {
       await _pumpShellFrame(tester);
       expect(find.text(childTitle), findsNothing);
       final completed = find.text(l10n.todayCompletedTasks(1));
+      expect(find.byKey(const ValueKey('done')), findsNothing);
       await tester.ensureVisible(completed);
       await tester.tap(completed);
       await _pumpShellFrame(tester);
@@ -274,7 +284,7 @@ void main() {
     );
     final list = find.descendant(
       of: find.byType(TodayScreen),
-      matching: find.byType(CustomScrollView),
+      matching: find.byType(ListView),
     );
     final scrollable = find
         .descendant(of: list, matching: find.byType(Scrollable))

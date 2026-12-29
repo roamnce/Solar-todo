@@ -21,6 +21,8 @@ import 'package:pomodoist/ui/tasks/widgets/task_list_item.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_motion.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_selection_region.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_view_state.dart';
+import 'package:pomodoist/ui/tasks/widgets/compact_scope_kanban_view.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_scope_view_options.dart';
 
 class TaskListView extends ConsumerWidget {
   const TaskListView({
@@ -41,6 +43,7 @@ class TaskListView extends ConsumerWidget {
     this.quietToday = false,
     this.showTodayDetails = false,
     this.isActive = true,
+    this.compactProjectGroups = false,
     super.key,
   });
 
@@ -48,6 +51,7 @@ class TaskListView extends ConsumerWidget {
   final bool quietToday;
   final bool showTodayDetails;
   final bool isActive;
+  final bool compactProjectGroups;
   final String title;
   final String? subtitle;
   final String? subtitleSemanticsLabel;
@@ -67,7 +71,7 @@ class TaskListView extends ConsumerWidget {
     final l10n = context.l10n;
     final showTitle = !CompactShellHeading.isShown(context);
     final quietDay = quietToday ? query.now : null;
-    final viewState = taskFilter == null
+    final viewState = taskFilter == null && !compactProjectGroups
         ? ref
               .watch(
                 taskListViewModelProvider(query).select(TaskListLayout.new),
@@ -76,6 +80,36 @@ class TaskListView extends ConsumerWidget {
         : ref.watch(taskListViewModelProvider(query));
     final tasks = viewState.tasks;
     final branchScope = taskBranchScopeKey(query);
+    final projectId = query.projectId;
+    if (compactProjectGroups &&
+        query.kind == TaskQueryKind.project &&
+        projectId != null) {
+      final showCompleted = ref.watch(
+        taskScopeViewOptionsProvider(branchScope).select((o) => o.showCompleted),
+      );
+      final completed = showCompleted
+          ? ref.watch(taskScopeTasksProvider(const TaskQuery.completed()))
+          : null;
+      return CompactScopeKanbanView(
+        scopeKey: branchScope,
+        title: title,
+        projectId: projectId,
+        taskState: tasks.hasError || !tasks.hasValue
+            ? tasks
+            : completed ?? tasks,
+        tasks: tasks.value ?? const [],
+        completedTasks: [
+          for (final task in completed?.value ?? const <TaskItem>[])
+            if (task.projectId == projectId && task.isCompleted) task,
+        ],
+        onRetryTasks: () {
+          retryTaskScopeQuery(ref, query);
+          if (showCompleted) {
+            retryTaskScopeQuery(ref, const TaskQuery.completed());
+          }
+        },
+      );
+    }
     final expansion = ref.watch(taskBranchViewModelProvider(branchScope));
     final emptyTitle =
         emptyMessage ??

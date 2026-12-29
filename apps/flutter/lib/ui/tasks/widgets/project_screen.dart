@@ -22,12 +22,14 @@ import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/core/widgets/action_feedback.dart';
 import 'package:pomodoist/ui/tasks/view_models/project_view_model.dart';
 import 'package:pomodoist/ui/tasks/view_models/project_diagram_view_model.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_scope_view_options.dart';
 import 'project_localizations.dart';
 import 'project_context_menu.dart';
 import 'project_diagram.dart';
 import 'quick_add_bar.dart';
 import 'kanban_screen.dart';
 import 'task_list_view.dart';
+import 'task_scope_options_sheet.dart';
 
 class ProjectScreen extends StatelessWidget {
   const ProjectScreen({required this.projectId, super.key});
@@ -62,6 +64,16 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
       _visitedFiles = _visitedFiles || _files;
     });
     if (!_files) {
+      if (usesCompactMobileLayout(context) &&
+          (value == 'list' || value == 'kanban')) {
+        ref
+            .read(taskScopeViewOptionsProvider('project:${widget.projectId}').notifier)
+            .setViewMode(
+              value == 'kanban'
+                  ? TaskScopeViewMode.kanban
+                  : TaskScopeViewMode.list,
+            );
+      }
       unawaited(_setMode(ProjectViewMode.values.byName(value)));
     }
   }
@@ -86,10 +98,26 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
   @override
   Widget build(BuildContext context) {
     final project = ref.watch(projectViewModelProvider(widget.projectId));
+    final compact = usesCompactMobileLayout(context);
+    final scopeMode = compact
+        ? ref.watch(
+            taskScopeViewOptionsProvider('project:${widget.projectId}')
+                .select((options) => options.viewMode),
+          )
+        : null;
     final fullscreen = isProjectMapFullscreen(GoRouterState.of(context).uri);
     final files = _files && !fullscreen;
     final savedMode = ref.watch(projectViewModeProvider);
-    final mode = fullscreen ? ProjectViewMode.map : savedMode;
+    final compactTaskMode = compact &&
+        (savedMode == ProjectViewMode.list ||
+            savedMode == ProjectViewMode.kanban);
+    final mode = fullscreen
+        ? ProjectViewMode.map
+        : compactTaskMode
+        ? (scopeMode == TaskScopeViewMode.kanban
+              ? ProjectViewMode.kanban
+              : ProjectViewMode.list)
+        : savedMode;
     _visited.add(mode);
     final l10n = context.l10n;
     final title = project?.displayName(l10n) ?? l10n.projectFallbackTitle;
@@ -228,7 +256,11 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
                 for (final view in ProjectViewMode.values)
                   if (!_visited.contains(view))
                     const SizedBox.shrink()
-                  else if (view == ProjectViewMode.list)
+                  else if (compact && view != ProjectViewMode.map &&
+                      (files || mode != view))
+                    const SizedBox.shrink()
+                  else if (view == ProjectViewMode.list ||
+                      (compact && view == ProjectViewMode.kanban))
                     TaskListView(
                       key: PageStorageKey('project-list:${widget.projectId}'),
                       title: title,
@@ -240,6 +272,7 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
                       isActive: !files && mode == ProjectViewMode.list,
                       showQuickAdd: false,
                       quickAddProjectId: widget.projectId,
+                      compactProjectGroups: compact,
                     )
                   else if (view == ProjectViewMode.kanban)
                     KanbanScreen(
@@ -274,6 +307,44 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
     String value,
     Widget tabs,
   ) {
+    if (value == 'list' || value == 'kanban') {
+      final query = TaskQuery(
+        kind: TaskQueryKind.project,
+        projectId: widget.projectId,
+      );
+      final taskCount = ref
+              .watch(taskScopeTasksProvider(query))
+              .value
+              ?.where((task) => !task.isCompleted)
+              .length ??
+          0;
+      return TaskScopeHeader(
+        scopeKey: 'project:${widget.projectId}',
+        title: title,
+        subtitle: taskScopeLocalized(
+          context,
+          '$taskCount 项待办',
+          '$taskCount ${taskCount == 1 ? 'task' : 'tasks'}',
+        ),
+        project: project,
+        onMenuPressed: onMenu,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _compactProjectViewPicker(context, tabs, value),
+            if (project != null)
+              SizedBox(
+                width: 44,
+                child: ProjectContextMenu(
+                  project: project,
+                  showMenuButton: true,
+                  child: const SizedBox.shrink(),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     final colors = context.appColors;
     final l = context.l10n;
     final (icon, label) = switch (value) {
@@ -385,6 +456,39 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _compactProjectViewPicker(
+    BuildContext context,
+    Widget tabs,
+    String value,
+  ) {
+    final l10n = context.l10n;
+    final (icon, label) = value == 'kanban'
+        ? (LucideIcons.columns3, l10n.kanbanTitle)
+        : (LucideIcons.list, l10n.projectViewList);
+    return ShadPopover(
+      controller: _views,
+      popover: (context) => tabs,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: IconButton(
+          key: const Key('project-view-picker'),
+          tooltip: label,
+          padding: EdgeInsets.zero,
+          onPressed: _views.toggle,
+          icon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20),
+              const SizedBox(width: 2),
+              const Icon(LucideIcons.chevronDown, size: 13),
+            ],
+          ),
+        ),
       ),
     );
   }

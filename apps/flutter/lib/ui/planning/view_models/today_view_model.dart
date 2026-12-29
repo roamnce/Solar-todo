@@ -30,6 +30,31 @@ class TodayViewModel extends Notifier<TodayState> {
       ).isNotEmpty,
     );
   }
+
+  Future<({int moved, int failed})> rescheduleOverdueToToday(
+    List<TaskItem> overdueTasks,
+    DateTime today,
+  ) async {
+    var moved = 0;
+    var failed = 0;
+    final repository = ref.read(taskRepositoryProvider);
+    for (final task in overdueTasks) {
+      if (task.isCompleted || task.isDeleted) continue;
+      try {
+        (await repository.updateTask(
+          task.id,
+          UpdateTaskPatch(
+            schedule: task.schedule?.moveToDate(today) ??
+                TaskSchedule.allDay(today),
+          ),
+        )).getOrThrow();
+        moved++;
+      } catch (_) {
+        failed++;
+      }
+    }
+    return (moved: moved, failed: failed);
+  }
 }
 
 final todayTaskDetailsProvider = NotifierProvider<TodayTaskDetails, bool>(

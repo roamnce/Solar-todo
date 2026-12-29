@@ -21,6 +21,9 @@ import 'package:pomodoist/ui/tasks/widgets/task_motion.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_selection_region.dart';
 import 'package:pomodoist/ui/tasks/widgets/upcoming_calendar.dart';
 import 'package:pomodoist/ui/tasks/view_models/upcoming_day_groups.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_branch_rows.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_scope_view_options.dart';
+import 'package:pomodoist/ui/tasks/widgets/compact_scope_kanban_view.dart';
 
 class UpcomingScreen extends ConsumerStatefulWidget {
   const UpcomingScreen({this.selectedDate, super.key});
@@ -55,25 +58,100 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
     final selectedDay = routeDay;
     _syncRouteSelection(selectedDay);
     _schedulePendingScroll();
-    final viewState = ref
-        .watch(
-          upcomingViewModelProvider(selectedDay).select(UpcomingLayout.new),
-        )
-        .state;
+    final options = usesCompactMobileLayout(context)
+        ? ref.watch(taskScopeViewOptionsProvider('upcoming'))
+        : null;
+    final viewState = options != null
+        ? ref.watch(upcomingViewModelProvider(selectedDay))
+        : ref
+              .watch(
+                upcomingViewModelProvider(selectedDay).select(UpcomingLayout.new),
+              )
+              .state;
     final today = viewState.today;
     final projects = viewState.projects;
-    final loadError = viewState.error;
-    final loading = viewState.loading;
+    final actor = options == null ? null : watchUpcomingActor(ref, viewState.tasks);
+    final actorId = actor?.asData?.value;
+    final scopedTasks = options == null
+        ? viewState.tasks
+        : compactUpcomingTasks(viewState.tasks, actorId);
+    final counts = options == null
+        ? viewState.scheduledCounts
+        : scheduledTaskCounts(scopedTasks);
+    final loadError = viewState.error ?? actor?.error;
+    final loading = viewState.loading || (actor?.isLoading ?? false);
+    void retry() {
+      if (actor?.hasError ?? false) retryUpcomingActor(ref);
+      retryTaskScopeQuery(ref, const TaskQuery.all());
+      retryTaskScopeQuery(ref, const TaskQuery.completed());
+    }
+
+    if (options != null && options.viewMode == TaskScopeViewMode.kanban) {
+      final query = selectedDay == null
+          ? TaskQuery(kind: TaskQueryKind.upcoming, now: today)
+          : TaskQuery.day(selectedDay);
+      final tasks = ref.watch(taskScopeTasksProvider(query));
+      return SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: UpcomingCalendar(
+                today: today,
+                selectedDate: selectedDay,
+                scheduledCounts: counts,
+                loading: loading,
+                onDateSelected: (date) => _selectDate(context, selectedDay, date),
+                onTodaySelected: () => _selectToday(context, today),
+                onClearSelection: () => _clearSelection(context),
+              ),
+            ),
+            Expanded(
+              child: loadError != null
+                  ? _UpcomingMessage(
+                      key: const ValueKey('upcoming-error'),
+                      message: context.l10n.failedToLoadTasks(loadError),
+                      onRetry: retry,
+                    )
+                  : loading || (!tasks.hasValue && !tasks.hasError)
+                  ? const _UpcomingMessage(
+                      key: ValueKey('upcoming-loading'),
+                      child: CircularProgressIndicator(),
+                    )
+                  : CompactScopeKanbanView(
+                      key: ValueKey(query),
+                      scopeKey: 'upcoming',
+                      title: context.l10n.navUpcoming,
+                      today: today,
+                      taskState: tasks,
+                      tasks: compactUpcomingTasks(tasks.value ?? const [], actorId),
+                      completedTasks: options.showCompleted
+                          ? ref.watch(upcomingBoardCompletedProvider(query))
+                          : const [],
+                      onRetryTasks: () => retryTaskScopeQuery(ref, query),
+                    ),
+            ),
+          ],
+        ),
+      );
+    }
+    final expansion = options == null
+        ? const <String, bool>{}
+        : ref.watch(taskBranchViewModelProvider('upcoming'));
     return TaskMotionScope(
       key: ValueKey(selectedDay),
       builder: (context, motion) {
-        final groups = ref
-            .read(upcomingViewModelProvider(selectedDay).notifier)
-            .groupsWithRetained(motion.retainedTasks);
-        final allItems = List<TaskItem>.unmodifiable(
-          mergeTasks(viewState.tasks, motion.retainedTasks),
-        );
-        final liveIds = {for (final task in viewState.tasks) task.id};
+        final merged = mergeTasks(viewState.tasks, motion.retainedTasks);
+        final allItems = options == null
+            ? merged
+            : compactUpcomingTasks(merged, actorId);
+        final groups = options == null
+            ? ref
+                  .read(upcomingViewModelProvider(selectedDay).notifier)
+                  .groupsWithRetained(motion.retainedTasks)
+            : _compactAgendaGroups(viewState, allItems, options, expansion);
+        final liveIds = {for (final task in scopedTasks) task.id};
         final visibleTasks = [
           for (final group in groups)
             for (final row in group.rows)
@@ -130,7 +208,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
                             UpcomingCalendar(
                               today: today,
                               selectedDate: selectedDay,
-                              scheduledCounts: viewState.scheduledCounts,
+                              scheduledCounts: counts,
                               loading: loading,
                               onDateSelected: (date) =>
                                   _selectDate(context, selectedDay, date),
@@ -167,6 +245,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
                           ? SliverToBoxAdapter(
                               child: _UpcomingMessage(
                                 key: const ValueKey('upcoming-error'),
+                                onRetry: options == null ? null : retry,
                                 message: context.l10n.failedToLoadTasks(
                                   loadError,
                                 ),
@@ -188,6 +267,7 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
                             )
                           : UpcomingAgenda(
                               groups: groups,
+                              showDetails: options?.showTaskDetails,
                               today: today,
                               progressById: progress,
                               projectsById: {
@@ -298,15 +378,70 @@ class _UpcomingScreenState extends ConsumerState<UpcomingScreen> {
   }
 }
 
+List<UpcomingDayGroup> _compactAgendaGroups(
+  UpcomingState state,
+  List<TaskItem> items,
+  TaskScopeViewOptionsState options,
+  Map<String, bool> expansion,
+) {
+  // Filter before expansion so a hidden completed ancestor cannot hide open work.
+  final groups = buildUpcomingDayGroups(
+    scheduledTasks(items).where(
+      (task) => options.showCompleted || !task.isCompleted,
+    ),
+    allItems: items,
+    // Rank all siblings before applying the real expansion map. Otherwise
+    // collapsed parents lose their disclosure arrow on the second pass.
+    expansion: options.sortByPriority
+        ? {for (final task in items) task.id: true}
+        : expansion,
+    visibleFromDate: state.selectedDay ?? state.today,
+    selectedDate: state.selectedDay,
+  );
+  if (!options.sortByPriority) return groups;
+  final byId = {for (final task in items) task.id: task};
+  return [
+    for (final group in groups)
+      UpcomingDayGroup(
+        date: group.date,
+        isSynthetic: group.isSynthetic,
+        rows: _priorityRows(group, byId, expansion),
+      ),
+  ];
+}
+
+List<VisibleTaskRow> _priorityRows(
+  UpcomingDayGroup group,
+  Map<String, TaskItem> byId,
+  Map<String, bool> expansion,
+) {
+  final tasks = sortTasksByPriority(
+    [for (final row in group.rows) row.task],
+    enabled: true,
+  );
+  final rank = {for (final (index, task) in tasks.indexed) task.id: index};
+  int compare(TaskItem a, TaskItem b) => rank[a.id]!.compareTo(rank[b.id]!);
+  return visibleTaskRows(
+    const [],
+    tasks,
+    allById: byId,
+    expansion: expansion,
+    compare: compare,
+    compareRoots: compare,
+  );
+}
+
 class UpcomingAgenda extends StatelessWidget {
   const UpcomingAgenda({
     required this.groups,
     required this.today,
     required this.progressById,
     required this.projectsById,
+    this.showDetails,
     super.key,
   });
   final List<UpcomingDayGroup> groups;
+  final bool? showDetails;
   final DateTime today;
   final Map<String, TaskSubtaskProgress> progressById;
   final Map<String, ProjectItem> projectsById;
@@ -366,7 +501,10 @@ class UpcomingAgenda extends StatelessWidget {
                   row: row,
                   branchScope: 'upcoming',
                   progress: progressById[row.task.id],
-                  presentation: TaskListItemPresentation.agenda,
+                  quietDay: showDetails == false ? group.date : null,
+                  presentation: showDetails == false
+                      ? TaskListItemPresentation.standard
+                      : TaskListItemPresentation.agenda,
                   project: projectsById[row.task.projectId],
                 );
           return KeyedSubtree(
@@ -393,6 +531,18 @@ class UpcomingAgenda extends StatelessWidget {
                             nextRow: row,
                           ),
                         task,
+                        if (showDetails == true &&
+                            row != null &&
+                            (row.task.description?.isNotEmpty ?? false))
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 44),
+                            child: Text(
+                              row.task.description!,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
                       ],
                     );
                     if (constraints.maxWidth >= 760) {
@@ -438,7 +588,9 @@ class UpcomingAgenda extends StatelessWidget {
 }
 
 class _UpcomingMessage extends StatelessWidget {
-  const _UpcomingMessage({this.message, this.child, super.key});
+  const _UpcomingMessage({this.message, this.child, this.onRetry, super.key});
+
+  final VoidCallback? onRetry;
 
   final String? message;
   final Widget? child;
@@ -451,7 +603,25 @@ class _UpcomingMessage extends StatelessWidget {
       child: Center(
         child:
             child ??
-            Text(message!, style: Theme.of(context).textTheme.titleMedium),
+            (onRetry == null
+                ? Text(message!, style: Theme.of(context).textTheme.titleMedium)
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          message!,
+                          style: Theme.of(context).textTheme.titleMedium,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: onRetry,
+                        child: Text(context.l10n.commonRetry),
+                      ),
+                    ],
+                  )),
       ),
     );
   }
