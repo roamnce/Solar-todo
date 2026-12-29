@@ -50,24 +50,24 @@ class AppBottomNavigation extends StatelessWidget {
         : const <BottomNavigationDestination>[];
     final labelsBelow = preferences.style == BottomNavigationStyle.labels;
     final moreSelected = overflow.contains(selected);
-    final count = destinations.length + (hasMore ? 1 : 0);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = math.min(
-          math.max(count * 56.0, constraints.maxWidth - 36),
-          constraints.maxWidth - 24,
-        );
+        final width = constraints.maxWidth;
+        final labelHeight = MediaQuery.textScalerOf(context).scale(14) + 6;
+        final panelHeight = labelsBelow
+            ? math.max(66.0, 44.0 + labelHeight + 4.0)
+            : 48.0;
         return Align(
           heightFactor: 1,
           child: SizedBox(
-            width: width + 36,
+            width: width,
             child: BottomPanelSurface(
               bottomSpacing: preview ? 0 : 12,
               trackClearance: !preview,
               child: Padding(
                 padding: const EdgeInsets.all(5),
                 child: SizedBox(
-                  height: labelsBelow ? 66 : 48,
+                  height: panelHeight,
                   child: Row(
                     children: [
                       for (final destination in destinations)
@@ -250,9 +250,9 @@ class _FixedNavigationItem extends StatelessWidget {
       dimension: 44,
       child: Material(
         color: selected ? context.appColors.accentTint : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           onLongPress: onEdit,
           child: Center(child: Icon(destination.icon, size: 23, color: color)),
@@ -270,12 +270,15 @@ class _FixedNavigationItem extends StatelessWidget {
           children: [
             button,
             if (labelsBelow)
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: color,
+              Flexible(
+                fit: FlexFit.loose,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: color,
+                  ),
                 ),
               ),
           ],
@@ -319,9 +322,9 @@ class _FixedMoreItem extends StatelessWidget {
                 color: selected
                     ? context.appColors.accentTint
                     : Colors.transparent,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: onTap,
                   child: Center(
                     child: Icon(LucideIcons.ellipsis, size: 23, color: color),
@@ -330,10 +333,15 @@ class _FixedMoreItem extends StatelessWidget {
               ),
             ),
             if (labelsBelow)
-              Text(
-                label,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: color,
+              Flexible(
+                fit: FlexFit.loose,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: color,
+                  ),
                 ),
               ),
           ],

@@ -575,13 +575,13 @@ void main() {
   testWidgets('sidebar keyboard shortcut opens compact drawer', (tester) async {
     await _pumpCompactApp(tester);
 
-    expect(find.text('Add task'), findsNothing);
+    expect(find.byKey(const Key('sidebar-destination-/inbox')), findsNothing);
 
     await _pressSidebarShortcut(tester, LogicalKeyboardKey.metaLeft);
-    expect(find.text('Add task'), findsOneWidget);
+    expect(find.byKey(const Key('sidebar-destination-/inbox')), findsOneWidget);
 
     await _pressSidebarShortcut(tester, LogicalKeyboardKey.metaLeft);
-    expect(find.text('Add task'), findsNothing);
+    expect(find.byKey(const Key('sidebar-destination-/inbox')), findsNothing);
     await _disposeApp(tester);
   });
 
@@ -589,13 +589,109 @@ void main() {
     await _pumpCompactApp(tester);
 
     expect(find.byKey(_shellMenuButtonKey), findsOneWidget);
-    expect(find.text('Add task'), findsNothing);
+    expect(find.byKey(const Key('sidebar-destination-/inbox')), findsNothing);
 
     await tester.tap(find.byKey(_shellMenuButtonKey));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add task'), findsOneWidget);
+    expect(find.byKey(const Key('sidebar-projects-link')), findsOneWidget);
     expect(find.text('Today'), findsAtLeastNWidgets(1));
+    await _disposeApp(tester);
+  });
+
+  testWidgets('mobile drawer renders task counts, date badge and projects', (
+    tester,
+  ) async {
+    final harness = await _pumpCompactApp(tester);
+
+    await tester.tap(find.byKey(_shellMenuButtonKey));
+    await _pumpFrames(tester);
+
+    expect(
+      tester.widget<Text>(find.byKey(const Key('sidebar-count-/inbox'))).data,
+      '1',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('sidebar-count-/today'))).data,
+      '2',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('sidebar-count-/upcoming'))).data,
+      '3',
+    );
+    expect(
+      find.byKey(const Key('mobile-tasks-drawer-today-date')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('mobile-tasks-drawer-today-date')))
+          .data,
+      '2',
+    );
+    expect(
+      find.byKey(ValueKey('sidebar-project-${harness.workProjectId}')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<Text>(
+            find.byKey(
+              ValueKey('sidebar-project-count-${harness.workProjectId}'),
+            ),
+          )
+          .data,
+      '1',
+    );
+    expect(find.text('Work'), findsOneWidget);
+    expect(find.text('Archived Work'), findsNothing);
+
+    final router = GoRouter.of(tester.element(find.byType(TodayScreen)));
+    await tester.tap(
+      find.byKey(ValueKey('sidebar-project-${harness.workProjectId}')),
+    );
+    await _pumpFrames(tester);
+    expect(router.routeInformationProvider.value.uri.path, '/project/work');
+
+    await tester.tap(find.byKey(_shellMenuButtonKey));
+    await _pumpFrames(tester);
+    await tester.tap(find.byKey(const Key('sidebar-projects-link')));
+    await _pumpFrames(tester);
+    expect(router.routeInformationProvider.value.uri.path, '/projects');
+    await _disposeApp(tester);
+  });
+
+  testWidgets('mobile drawer reports loading, error and empty projects', (
+    tester,
+  ) async {
+    await _pumpCompactApp(tester, projectStream: () => const Stream.empty());
+    await tester.tap(find.byKey(_shellMenuButtonKey));
+    await _pumpFrames(tester);
+    expect(
+      find.byKey(const Key('mobile-tasks-drawer-project-loading')),
+      findsOneWidget,
+    );
+    await _disposeApp(tester);
+
+    await _pumpCompactApp(
+      tester,
+      projectStream: () => Stream<List<ProjectItem>>.error(StateError('test')),
+    );
+    await tester.tap(find.byKey(_shellMenuButtonKey));
+    await _pumpFrames(tester);
+    expect(
+      find.byKey(const Key('mobile-tasks-drawer-project-error')),
+      findsOneWidget,
+    );
+    await _disposeApp(tester);
+
+    await _pumpCompactApp(tester, projectStream: () => Stream.value([]));
+    await tester.tap(find.byKey(_shellMenuButtonKey));
+    await _pumpFrames(tester);
+    expect(
+      find.byKey(const Key('mobile-tasks-drawer-project-empty')),
+      findsOneWidget,
+    );
     await _disposeApp(tester);
   });
 
@@ -696,53 +792,24 @@ void main() {
     await _disposeApp(tester);
   });
 
-  testWidgets(
-    'Kanban is drawer-only and leaves mobile destinations unselected',
-    (tester) async {
-      final semanticsHandle = tester.ensureSemantics();
-      final now = DateTime.utc(2026, 4, 27, 10);
-      await _pumpApp(
-        tester,
-        size: const Size(819, 800),
-        activeRun: _activeRun(now),
-        activeInterval: _activeInterval(now),
-      );
+  testWidgets('compact drawer exposes task scopes and projects only', (
+    tester,
+  ) async {
+    await _pumpApp(tester, size: const Size(819, 800));
 
-      await tester.tap(find.byKey(_shellMenuButtonKey));
-      await _pumpFrames(tester);
-      await tester.tap(
-        find.byKey(const ValueKey('sidebar-destination-/kanban')),
-      );
-      await _pumpFrames(tester);
+    await tester.tap(find.byKey(_shellMenuButtonKey));
+    await _pumpFrames(tester);
 
-      expect(find.byKey(const Key('kanban-mobile-board')), findsOneWidget);
-      expect(find.byKey(const Key('mini-focus-player-surface')), findsNothing);
-      expect(find.byKey(const Key('kanban-shell-add')), findsOneWidget);
-      expect(find.byKey(const Key('kanban-shell-focus')), findsOneWidget);
-      for (final label in const [
-        'Today',
-        'Upcoming',
-        'Focus',
-        'Inbox',
-        'Projects',
-      ]) {
-        final semantics = find.descendant(
-          of: find.byKey(const Key('mobile-bottom-navigation')),
-          matching: find.byWidgetPredicate(
-            (widget) => widget is Semantics && widget.properties.label == label,
-          ),
-        );
-        expect(semantics, findsOneWidget, reason: label);
-        expect(
-          tester.widget<Semantics>(semantics).properties.selected,
-          isFalse,
-          reason: label,
-        );
-      }
-      semanticsHandle.dispose();
-      await _disposeApp(tester);
-    },
-  );
+    for (final path in const ['/inbox', '/today', '/upcoming']) {
+      expect(find.byKey(ValueKey('sidebar-destination-$path')), findsOneWidget);
+    }
+    expect(
+      find.byKey(const ValueKey('sidebar-destination-/kanban')),
+      findsNothing,
+    );
+    expect(find.byKey(const Key('sidebar-projects-link')), findsOneWidget);
+    await _disposeApp(tester);
+  });
 
   testWidgets('sidebar projects toggle collapses and expands project list', (
     tester,
@@ -1616,6 +1683,7 @@ Future<_SidebarHarness> _pumpCompactApp(
   FocusRunItem? activeRun,
   FocusIntervalItem? activeInterval,
   bool hasAccountPro = false,
+  Stream<List<ProjectItem>> Function()? projectStream,
 }) async {
   return _pumpApp(
     tester,
@@ -1623,6 +1691,7 @@ Future<_SidebarHarness> _pumpCompactApp(
     activeRun: activeRun,
     activeInterval: activeInterval,
     hasAccountPro: hasAccountPro,
+    projectStream: projectStream,
   );
 }
 
@@ -1637,6 +1706,7 @@ Future<_SidebarHarness> _pumpApp(
   String? workProjectScopeId,
   String Function()? liveProjectName,
   String Function()? liveLabelName,
+  Stream<List<ProjectItem>> Function()? projectStream,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -1763,7 +1833,9 @@ Future<_SidebarHarness> _pumpApp(
           });
         }),
         projectsProvider.overrideWith(
-          (ref) => Stream.value([project(), archivedProject]),
+          (ref) =>
+              projectStream?.call() ??
+              Stream.value([project(), archivedProject]),
         ),
         labelsProvider.overrideWith((ref) => Stream.value(labels())),
         productivitySummaryProvider.overrideWith(

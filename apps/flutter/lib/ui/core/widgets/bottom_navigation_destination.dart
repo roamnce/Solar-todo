@@ -46,4 +46,4 @@ extension BottomNavigationPresentation on BottomNavigationDestination {
 }
 
 String _tasksLabel(BuildContext context) =>
-    context.l10n.commandSearchTasks;
+    Localizations.localeOf(context).languageCode == 'zh' ? '任务' : 'Tasks';

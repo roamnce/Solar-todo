@@ -17,6 +17,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:pomodoist/ui/core/widgets/app_bottom_navigation.dart';
+import 'package:pomodoist/ui/core/widgets/mobile_tasks_drawer.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_navigation_destination.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_navigation_editor.dart';
 import 'package:pomodoist/domain/models/settings/bottom_navigation_preferences.dart';
@@ -491,33 +492,17 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           }
 
           return LayoutBuilder(
-            builder: (context, constraints) => CompositedTransformTarget(
+            builder: (context, _) => CompositedTransformTarget(
               link: _backgroundLink,
               child: ThemeBackground(
                 zone: ThemeBackgroundZone.main,
                 child: Scaffold(
                   key: _scaffoldKey,
                   backgroundColor: Colors.transparent,
-                  drawer: Drawer(
-                    width: _wideSidebarDefaultWidth,
-                    backgroundColor: glass
-                        ? Colors.transparent
-                        : colors.surface,
-                    shape: const RoundedRectangleBorder(),
-                    child: ThemeBackground(
-                      zone: ThemeBackgroundZone.sidebar,
-                      blurBehind: true,
-                      wholeAppViewport: (
-                        link: _backgroundLink,
-                        size: constraints.biggest,
-                      ),
-                      child: _TodoistSidebar(
-                        dataReady: widget.dataReady,
-                        location: widget.location,
-                        width: _wideSidebarDefaultWidth,
-                        onDestinationSelected: _goFromDrawer,
-                      ),
-                    ),
+                  drawer: MobileTasksDrawer(
+                    location: widget.location,
+                    dataReady: widget.dataReady,
+                    onDestinationSelected: _goFromDrawer,
                   ),
                   body: Stack(
                     fit: StackFit.expand,

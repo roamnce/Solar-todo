@@ -557,24 +557,25 @@ sheet; their existing toolbar, safe area and elevation remain unchanged.
 
 ### Bottom navigation preferences
 
-Appearance settings offer two styles and an ordered selection of zero to five
-main destinations. Start with Today, Upcoming, Focus, Inbox and Projects in
-that order. All main destinations may be pinned, including Settings; individual
-projects and labels are not pin targets. Match selection by destination identity
-and route boundaries, including project detail routes. Removing the current
+Appearance settings offer two styles and an ordered selection of zero to seven
+destinations. Defaults retain seven destinations in this order: Tasks,
+Projects, Calendar, Focus, Priority Matrix, Habits and Settings. The compact
+shell presents the first four pinned destinations as equal-width primary
+entries and places the remaining destinations behind a fifth equal-width More
+entry. All destinations remain available to the editor, including Settings.
+Individual projects and labels are not pin targets. Match selection by
+destination identity and route boundaries, including project detail routes.
+The Tasks destination is the fallback for Today, Inbox and Upcoming only when
+one of those routes has no exact pinned destination. Removing the current
 destination never navigates away or selects another button.
 
-Soft accent is the default: only the active destination shows its label, beside
-its icon, on `accentTint` with `accent` foreground. Center the icon and label as
-one row with a 6 px gap; reveal the label within that row during transitions.
-Center the compact surface
-for one to three destinations; four or five fill the available width. With
-labels always fills the width between the standard side margins, with equal
-button widths. One or two destinations place labels beside icons; three to five
-place labels below icons. Horizontal buttons start at 48 px high; vertical
-buttons start at 64 px. Increase height for text scaling. Retain at least 44 px
-touch targets, use ellipsis rather than shrinking text, and expose full labels
-through semantics and tooltips. Preserve logical order in RTL.
+Soft and labels styles use the same five-entry geometry when More is shown.
+The compact surface uses 12 px side margins, a 12 px corner radius, surface
+fill, a border and the navigation shadow. Entries remain equal-width on narrow
+360 px layouts. Labels stay on one line and use ellipsis when space is limited,
+while semantics and tooltips expose the full label. Retain at least 44 px touch
+targets. Selected entries use `accentTint` with `accent` icon and label colors.
+Unselected entries use `secondaryText`. Preserve logical order in RTL.
 
 Zero destinations removes the entire navigation surface and its spacing. The
 shell still owns the system inset; the upper menu, task creation, Focus player
@@ -586,7 +587,7 @@ after a successful local preference write; failures keep the draft for retry.
 Cancel discards edits, Remove all retains the style, and Use defaults restores
 both style and destinations. Store one local record, without account sync.
 Preserve an explicitly empty list, ignore unknown or duplicate stored IDs and
-cap restored selections at five. Preview uses the current theme; changing the
+cap restored selections at seven. Preview uses the current theme; changing the
 navigation style does not change the application theme. Switching destinations
 uses a coordinated 360 ms smooth reveal with `AppMotion.navigationCurve`
 (`cubic-bezier(0.22, 1, 0.36, 1)`). Animate every button width, the surface width
@@ -608,7 +609,7 @@ Context Menu / Shift+F10 and an accessibility action provide alternative entry
 points. Editing uses equal icon targets, a visible selection border, horizontal
 drag-and-drop and earlier/later buttons. Tapping an icon selects it for replacement;
 choosing an already pinned destination swaps the two slots. Keep the existing
-zero-to-five count: adding/removing sections and restoring an empty panel remain
+zero-to-seven count: adding/removing destinations and restoring an empty panel remain
 in Appearance settings.
 
 Place the editor card above the actual dock in the compact Scaffold body,

@@ -96,8 +96,35 @@ class BottomNavigationPreferences {
     return copyWith(destinations: next);
   }
 
-  BottomNavigationDestination? selectedFor(String location) =>
-      destinations.where((value) => value.matches(location)).firstOrNull;
+  BottomNavigationDestination? selectedFor(String location) {
+    final current = Uri.tryParse(location)?.path;
+    if (current == null) return null;
+
+    // Prefer the exact route when both the Tasks fallback and its dedicated
+    // destination are pinned.
+    final exact = destinations
+        .where((value) => value != BottomNavigationDestination.tasks)
+        .where((value) => value.path == current)
+        .firstOrNull;
+    if (exact != null) return exact;
+
+    final direct = destinations
+        .where((value) => value != BottomNavigationDestination.tasks)
+        .where((value) => value.matches(current))
+        .firstOrNull;
+    if (direct != null) return direct;
+
+    final tasks = destinations
+        .where((value) => value == BottomNavigationDestination.tasks)
+        .firstOrNull;
+    if (tasks != null &&
+        const ['/today', '/inbox', '/upcoming'].any(
+          (path) => current == path || current.startsWith('$path/'),
+        )) {
+      return tasks;
+    }
+    return null;
+  }
 
   String encode() => jsonEncode({
     'style': style.name,

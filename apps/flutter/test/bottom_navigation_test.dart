@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/config/task_preferences_dependencies.dart';
@@ -10,6 +10,8 @@ import 'package:pomodoist/domain/models/settings/bottom_navigation_preferences.d
 import 'package:pomodoist/ui/settings/view_models/bottom_navigation_view_model.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_navigation_layout.dart';
 import 'package:pomodoist/ui/core/widgets/app_bottom_navigation.dart';
+import 'package:pomodoist/ui/core/localization/app_localizations.dart';
+import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/utils/result.dart';
 
 void main() {
@@ -253,6 +255,21 @@ void main() {
     },
   );
 
+  test('legacy five-item default migrates to the seven-item default', () {
+    final restored = BottomNavigationPreferences.decode(
+      jsonEncode({
+        'style': 'labels',
+        'destinations': ['today', 'upcoming', 'focus', 'inbox', 'projects'],
+      }),
+    );
+
+    expect(restored.style, BottomNavigationStyle.labels);
+    expect(
+      restored.destinations,
+      BottomNavigationPreferences.defaultDestinations,
+    );
+  });
+
   test(
     'edits enforce seven unique destinations and preserve the original draft',
     () {
@@ -321,6 +338,137 @@ void main() {
             .remove(BottomNavigationDestination.projects)
             .selectedFor('/project/abc'),
         isNull,
+      );
+    },
+  );
+
+  test('exact task routes win and Tasks is only the scope fallback', () {
+    final prefs = BottomNavigationPreferences(
+      destinations: [
+        BottomNavigationDestination.tasks,
+        BottomNavigationDestination.today,
+        BottomNavigationDestination.inbox,
+        BottomNavigationDestination.upcoming,
+        BottomNavigationDestination.projects,
+      ],
+    );
+
+    expect(prefs.selectedFor('/today'), BottomNavigationDestination.today);
+    expect(prefs.selectedFor('/inbox'), BottomNavigationDestination.inbox);
+    expect(
+      prefs.selectedFor('/upcoming'),
+      BottomNavigationDestination.upcoming,
+    );
+    expect(
+      prefs.selectedFor('/today/details'),
+      BottomNavigationDestination.today,
+    );
+    expect(
+      prefs.selectedFor('/project/abc'),
+      BottomNavigationDestination.projects,
+    );
+
+    final tasksOnly = prefs
+        .remove(BottomNavigationDestination.today)
+        .remove(BottomNavigationDestination.inbox)
+        .remove(BottomNavigationDestination.upcoming);
+    expect(tasksOnly.selectedFor('/today'), BottomNavigationDestination.tasks);
+    expect(tasksOnly.selectedFor('/inbox'), BottomNavigationDestination.tasks);
+    expect(
+      tasksOnly.selectedFor('/upcoming'),
+      BottomNavigationDestination.tasks,
+    );
+    expect(
+      tasksOnly.selectedFor('/project/abc'),
+      BottomNavigationDestination.projects,
+    );
+  });
+
+  testWidgets(
+    'labels mode shows Tasks and More for the default four plus More layout',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: AppBottomNavigation(
+            preview: true,
+            preferences: BottomNavigationPreferences(
+              style: BottomNavigationStyle.labels,
+            ),
+            selected: BottomNavigationDestination.tasks,
+            onSelected: (_) {},
+          ),
+        ),
+      );
+
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(find.text('More'), findsOneWidget);
+      expect(find.byType(AppBottomNavigation), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'soft and labels navigation fit a 360 px viewport at large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final layoutErrors = <String>[];
+      final previousOnError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        layoutErrors.add(details.exceptionAsString());
+      };
+      try {
+        for (final style in BottomNavigationStyle.values) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: const Size(360, 800),
+                  textScaler: TextScaler.linear(1.5),
+                ),
+                child: AppBottomNavigation(
+                  preview: true,
+                  preferences: BottomNavigationPreferences(style: style),
+                  selected: BottomNavigationDestination.tasks,
+                  onSelected: (_) {},
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: style.name);
+          if (style == BottomNavigationStyle.soft) {
+            expect(find.byTooltip('Tasks'), findsOneWidget);
+            expect(find.byTooltip('More'), findsOneWidget);
+          }
+        }
+      } finally {
+        FlutterError.onError = previousOnError;
+      }
+      expect(
+        layoutErrors.where(
+          (message) =>
+              message.contains('RenderFlex') || message.contains('overflow'),
+        ),
+        isEmpty,
       );
     },
   );
