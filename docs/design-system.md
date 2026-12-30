@@ -699,23 +699,28 @@ the session finishes or closes. Track session lifetime centrally for every voice
 entry point; do not derive visibility from recording status or panel expansion.
 Wide layouts keep their existing task creation controls.
 
-The Quick Add overlay below 820 px is a full-width bottom sheet with 12 px top
-corners, positioned above software keyboard insets and inside system safe areas.
-Keep the centered panel handle and an explicit Close action at the trailing edge,
-without a visible heading or detailed-editor button. Retain the localized Add task name
-in route semantics. The large multiline field fills the width between the 20 px
-side insets. Use a compact icon-only metadata toolbar with 48 px square touch
-targets in this order: date, project, priority, Pomodoro estimate, Comment. Keep
-the priority flag centered without a visible `P1`–`P4` label; retain localized
-accessible names, current values and tooltips for all controls.
-Only the text field requests autofocus on opening, so typing can start with the
-software keyboard immediately; surrounding focus wrappers must not claim it.
-Keep the microphone and expanded Add button in a pinned 48 px action row; scroll
-only the field, metadata and comment when height is limited. The handle and Close
-stay in a separate pinned 48 px header. Honor the
-selected theme's Quick Add background and accent, keeping the input solid with a visible focus
-indicator. Preserve the draft and input focus when resizing between the sheet
-and desktop dialog, and keep the existing voice-session lifecycle.
+Below 820 px, Quick Add uses a full-width sheet with 22 px top corners above
+the keyboard and inside system safe areas. Keep the localized Add task route
+name and theme background. Order the content vertically as follows.
+
+1. Pin the centered handle and trailing Close action in a 48 px header.
+2. Inset the draft by 18 px. Autofocus only the transparent, borderless 18 px
+   semibold title with the shared syntax hint. The optional 13 px comment
+   uses a 10 px rounded secondary surface and toggles independently of trays.
+3. Wrap selected values with 6 px gaps. Use borderless 8 px pills with 12 px
+   semibold labels. Tint dates with success, projects with info, P1–P3 with
+   their priority colors and estimates with the accent. Show a 7 px circular
+   project mark and append a selected custom group to the project name.
+4. Below a divider, group date, project, priority, estimate and comment icons
+   at the leading edge. Use 44 px targets around 40 px visuals. Only open
+   controls have a soft accent background. Mark a date, estimate or nonempty
+   comment with a 6 px dot. Keep localized tooltips and a colored priority
+   flag. At the trailing edge, use an upward arrow on an accent fill with
+   12 px corners. Disable at 35% opacity while busy or the parsed title is empty.
+5. Show one inline tray below the toolbar on the canvas color with a top
+   divider. Bound long drafts and trays separately so actions stay reachable.
+
+Preserve the draft and focus on resize and retain the voice-session lifecycle.
 
 Desktop Quick Add uses a compact command panel in both the wide-layout dialog
 and the separate native window. Place a large multiline input between the
@@ -1000,7 +1005,9 @@ Parsed date/time, project and priority chips edit recognized spans in the source
 phrase. Both `#` and `№` introduce project names, including quoted names, in
 parsing, highlighting, and autocomplete. The phrase is the only metadata state:
 clearing a token reveals the existing context defaults, except for the date seeded
-into Today/Upcoming dialog text as described above. Preview and creation use the same parser, configured
+into Today/Upcoming dialog text as described above. Compact Quick Add's Clear
+date action also removes an inherited date for the life of the draft, including
+after resizing to desktop. Preview and creation use the same parser, configured
 duration and clock. Preserve IME composition, selection and unrelated tokens.
 Quoted metadata names remain literal during date normalization. Ready voice
 subtasks preview the project inherited from their parent's current phrase.
@@ -1011,7 +1018,9 @@ above the scrolling results, constrain the popover to the viewport and keyboard,
 and preserve keyboard navigation, focus, and unsupported-name validation.
 Use at least 44 px rows (48 px for touch) and allow for scaled text. Do not show a
 keyboard-hint footer or a separate Use default action. Share this picker across
-all Quick Add surfaces and resolve both themes through the existing palette.
+all Quick Add surfaces except Compact Quick Add (below 820 px). Its inline
+project tray uses compact rows with 8 px vertical padding and retains the
+search query across tray switches. Resolve both themes through the palette.
 The priority menu uses semantic-colored flag tiles, localized urgency subtitles,
 and monospaced P1–P4 badges. Keep row titles in primary text, with a tinted fill,
 outline, checkmark and selected semantics for the effective priority. Offer only
@@ -1031,6 +1040,7 @@ or composing underlines. Tokens reflect the phrase's effective priority.
 On mobile and desktop, the composer hint uses light weight (300) and secondary
 text at 65% opacity to stay unobtrusive. The detailed creation editor's title
 field follows the same regular entered-text weight and light hint treatment.
+Compact Quick Add (below 820 px) uses a medium-weight (`w500`) title hint in `mutedText`.
 `QuickAddComposer` owns this styling, so the dialog and the separate window
 stay consistent. Details stay below the editable input; the separate window
 scrolls when needed.
@@ -1046,12 +1056,16 @@ icons, neutral `surfaceTint` fills, `border` outlines and 8 px corners. Distribu
 them across one row with at least 8 px gaps; wrap only when the containing form
 is too narrow to retain touch targets. Keep semantic colors on icons, stronger
 semantic outlines for open controls, and the Comment presence badge. This applies
-to the mobile sheet, inline forms and editable voice drafts including subtasks.
+to inline forms and editable voice drafts including subtasks.
+Compact Quick Add (below 820 px) instead uses a borderless icon toolbar with
+44 px targets, 40 px visuals and a soft accent fill only on open controls.
+Its borderless pills use contrast-adjusted text and icons on semantic fills.
+Enable Add only when the parsed phrase contains a task title.
 Keep current values in localized tooltips and accessibility labels. The estimate
 trigger stays in the toolbar while its editor expands below the full toolbar;
 tapping it again collapses the editor without discarding the estimate.
-Apply this treatment to inline Quick Add, dialogs, the separate window and editable
-voice drafts including subtasks, using the existing shared components.
+Use the shared outlined controls for inline Quick Add, desktop dialogs,
+the separate window and editable voice drafts including subtasks.
 
 A Pomodoro estimate chip precedes Comment whenever the phrase is nonempty.
 Without an estimate it remains a softly accent-tinted, discoverable action. Manual estimates
@@ -1099,17 +1113,15 @@ keeping Add outside its scroll region. Mobile keeps the existing keyboard-aware
 sheet and pinned action row. Returning from
 voice mode restores the separate window's expanded comment size when applicable.
 
-Below 820 px, Quick Add starts as a content-sized bottom sheet. Keep the drag
-handle and Close in one pinned 48 px header, with no separate close row or blank
-top section. Preserve the existing hint and metadata visibility, wrapping and
-editing behavior; the microphone and Add row stay pinned below scrolling content.
+Below 820 px, Quick Add starts at its natural content height, capped at 86% of
+the viewport. Opening a tray from a pill or tool keeps the current sheet mode.
 Only the header accepts panel gestures: on release, a predominantly vertical
 swipe of at least 48 px expands upward or closes downward. Short, horizontal and
 cancelled gestures do nothing; scrolling fields or metadata never moves the panel.
 Tapping the handle also expands, with keyboard and accessibility support.
 Expansion fills the available viewport above the keyboard, respecting system
 safe areas, and retains the same composer, draft, selection, focus and comment.
-When a metadata menu dismisses the keyboard, preserve the compact sheet's top
+When a metadata tray dismisses the keyboard, preserve the compact sheet's top
 edge and the draft position by extending the sheet into the freed space below.
 Reverse that extension as the keyboard returns. Reset this geometry when the
 viewport changes or the sheet is reopened; hardware-keyboard sessions retain
@@ -1203,7 +1215,8 @@ new dependency or database migration is introduced.
 
 ### Date and time selection
 
-Use `AppDateTimePicker` for date/time selection in Quick Add, task details,
+Use `AppDateTimePicker` for date/time selection outside compact Quick Add,
+including desktop Quick Add, task details,
 Timeline and the habit editor. Keep its anchor mounted on the invoking chip or
 button. Its `ShadPopover` belongs above that surface, including manually inserted
 Quick Add and voice overlays; do not push a Navigator picker route underneath them.
@@ -1233,13 +1246,15 @@ Save and offsets. Wheels support pointer scrolling, touch/trackpad dragging,
 keyboard arrows and accessible increment/decrement actions. Keep interactive
 targets at least 44 logical px.
 
-Quick Add, the task-detail date action and calendar-card scheduling use the combined
-picker. Preserve existing timed duration, recurrence and timezone when moving its
+Desktop Quick Add, the task-detail date action and calendar-card scheduling use
+the combined picker. Preserve timed duration, recurrence and timezone when moving its
 start; new intervals use the caller's existing duration preference. The separate
 bulk due panel retains natural-language parsing.
 
 Preserve the date format preference (localized input in Automatic),
-first weekday, and 12/24-hour time with the system override. ShadCalendar uses
+first weekday, and 12/24-hour time with the system override. Compact Quick Add
+(below 820 px) starts weeks on Sunday and always uses 24-hour `HH:mm` for
+both the time wheels and direct entry. ShadCalendar uses
 DateTime weekday numbering (1–7),
 whereas Material uses 0 for Sunday. Use the exported ShadTimePicker fields so an
 empty field invalidates the draft instead of retaining the previous time.
@@ -1257,13 +1272,23 @@ stays correct. Exclude safe insets and the on-screen keyboard, cap the complete
 panel size including decoration, and scroll content within that area. Recompute
 placement after scrolling or resizing; when neither side can hold a control,
 use the visible viewport with overlap rather than placing controls off-screen.
-Mobile Quick Add is the exception to automatic side selection: its date, project
-and priority menus, including the nested date/time picker, stay bottom-aligned
-within the safe viewport above the keyboard in both compact and expanded sheets.
-Use explicit bottom anchoring from the first frame so dismissing the keyboard
-cannot flip a menu from above the trigger to below it. Project search does not
-autofocus in touch forms; open the keyboard only when the user taps the search
-field. Desktop keyboard-first search behavior stays unchanged.
+Compact Quick Add uses inline trays in both sheet sizes. The calendar starts
+on Sunday and shows only the visible month's days in 32 px circles. Highlight
+today with accent text and fill the selected circle. The rounded time card
+opens a centered dialog above the sheet, up to 296 px wide with 22 px corners.
+Use two 196 px vertical wheels with a 40 px selection band, fading edges and
+an HH:mm input alternative. Confirm applies the time. Cancel, Back, Escape and
+outside taps dismiss only this dialog. Clearing the time preserves the day and
+last time draft. Show Clear date as a centered error-colored text action.
+
+Project search starts unfocused at 36 px high. Limit its scrollable list to
+158 px, use 10 px rounded color squares or an Inbox icon, and mark selection
+with an info tint, outline and check. Wrap optional groups in 8 px outlined
+chips. Priority cards pair a 32 px tinted flag with a level and subtitle.
+Use an accent outline and tint for selected groups and priority cards. Keep
+the horizontal estimate wheel with an outlined selected number, centered
+duration summary, direct entry from 1 to 999 and a text action to clear it.
+Desktop keyboard-first search behavior stays unchanged.
 
 ### Task row styles
 

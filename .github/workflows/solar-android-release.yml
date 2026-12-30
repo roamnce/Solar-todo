@@ -78,12 +78,14 @@ jobs:
         working-directory: apps/flutter
         run: flutter pub get --enforce-lockfile
 
-      - name: Verify Android platform and environment startup contracts
+      - name: Verify Android startup and compact Quick Add contracts
         working-directory: apps/flutter
         run: >-
           flutter test --no-pub
           test/android_platform_test.dart
           test/app_environment_test.dart
+          test/quick_add_sheet_test.dart
+          test/quick_add_focus_estimate_widget_test.dart
 
       - name: Decode personal release keystore
         env:

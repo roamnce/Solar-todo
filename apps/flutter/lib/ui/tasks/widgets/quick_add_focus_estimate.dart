@@ -57,6 +57,7 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
   void initState() {
     super.initState();
     _popover.addListener(_visibilityChanged);
+    if (widget.forceExpanded) _input.text = '${widget.estimate ?? 1}';
   }
 
   void _visibilityChanged() {
@@ -130,17 +131,24 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Divider(color: colors.border, height: 24),
+            if (!widget.forceExpanded) Divider(color: colors.border, height: 24),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
                   l10n.quickAddFocusEstimate,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: widget.forceExpanded
+                      ? TextStyle(
+                          color: colors.secondaryText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        )
+                      : Theme.of(context).textTheme.titleSmall,
                 ),
                 ShadButton.ghost(
-                  height: 48,
+                  height: widget.forceExpanded ? 40 : 48,
+                  padding: widget.forceExpanded ? EdgeInsets.zero : null,
                   enabled: widget.enabled && widget.manual,
                   foregroundColor: colors.accent,
                   onPressed: () {
@@ -225,7 +233,7 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
                           : null,
                       child: ExcludeSemantics(
                         child: SizedBox(
-                          height: scale.scale(54) + 12,
+                          height: scale.scale(widget.forceExpanded ? 46 : 54) + 12,
                           child: LayoutBuilder(
                             builder: (context, constraints) {
                               // Leave room for three-digit counts and scaled text.
@@ -235,7 +243,7 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
                                   .2,
                                   scale.scale(
                                         math.max(
-                                          48,
+                                          widget.forceExpanded ? 56 : 48,
                                           24.0 * _count.toString().length + 16,
                                         ),
                                       ) /
@@ -247,6 +255,7 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
                                 count: _count,
                                 enabled: widget.enabled,
                                 fraction: fraction,
+                                compact: widget.forceExpanded,
                                 onChanged: _select,
                               );
                             },
@@ -278,7 +287,13 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
               Text(
                 '${l10n.quickAddEstimatedPomodoros(count)} · ${l10n.quickAddEstimateTotalTime(formatter.format(count * workSeconds / 60))}',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: widget.forceExpanded
+                    ? TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: colors.primaryText,
+                      )
+                    : Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 4),
               Text(
@@ -286,7 +301,10 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
                   formatter.format(workSeconds / 60),
                 ),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: colors.secondaryText),
+                style: TextStyle(
+                  fontSize: widget.forceExpanded ? 12 : null,
+                  color: colors.secondaryText,
+                ),
               ),
             ],
             if (!widget.manual && widget.estimate != null)
@@ -312,7 +330,7 @@ class _QuickAddFocusEstimateChipState extends State<QuickAddFocusEstimateChip> {
                 },
                 child: Text(l10n.quickAddEnterEstimate),
               ),
-            Divider(color: colors.border, height: 24),
+            if (!widget.forceExpanded) Divider(color: colors.border, height: 24),
           ],
         );
       },
@@ -471,12 +489,14 @@ class _EstimatePages extends StatefulWidget {
     required this.count,
     required this.enabled,
     required this.fraction,
+    required this.compact,
     required this.onChanged,
   });
 
   final int count;
   final bool enabled;
   final double fraction;
+  final bool compact;
   final ValueChanged<int> onChanged;
 
   @override
@@ -520,6 +540,34 @@ class _EstimatePagesState extends State<_EstimatePages> {
       itemBuilder: (context, index) {
         final number = index + 1;
         final selected = number == widget.count;
+        if (widget.compact) {
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.enabled ? () => widget.onChanged(number) : null,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+              alignment: Alignment.center,
+              decoration: selected
+                  ? BoxDecoration(
+                      color: colors.surface,
+                      border: Border.all(color: colors.border),
+                      borderRadius: BorderRadius.circular(10),
+                    )
+                  : null,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  formatter.format(number),
+                  style: AppTheme.monoTextStyle.copyWith(
+                    fontSize: selected ? 24 : 18,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? colors.primaryText : colors.mutedText,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.enabled ? () => widget.onChanged(number) : null,
