@@ -1,5 +1,6 @@
 import 'package:pomodoist/ui/settings/view_models/theme_settings_view_model.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +14,7 @@ import 'package:pomodoist/ui/core/themes/theme_background.dart';
 import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
 import 'package:pomodoist/ui/core/widgets/resizable_dialog.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_bar.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_time_wheel_dialog.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_metadata_edit.dart';
 
 class _SidebarQuickAddDialog extends StatefulWidget {
@@ -53,9 +55,14 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
   double _compactHeight = 0;
   Size? _viewportSize;
   double _keyboardInset = 0;
-  double _lastKeyboardInset = 0;
+  bool _dockTray = false;
   double? _keyboardPanelHeight;
   final _panelKey = GlobalKey();
+  double? get _panelHeight {
+    final panel = _panelKey.currentContext?.findRenderObject() as RenderBox?;
+    return panel != null && panel.hasSize ? panel.size.height : null;
+  }
+
   bool _disposing = false;
   LocalHistoryEntry? _backEntry;
   final _focus = FocusScopeNode();
@@ -86,6 +93,14 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
       },
     );
     route!.addLocalHistoryEntry(_backEntry!);
+  }
+
+  Future<bool> _handleBackButton() async {
+    if (_voiceActive || _editorActive || isCompactTimeWheelDialogOpen) {
+      return false;
+    }
+    widget.onClose();
+    return true;
   }
 
   void _setVoiceActive(bool active) {
@@ -119,33 +134,38 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
     if (_viewportSize != media.size || !compact) {
       _viewportSize = media.size;
       _keyboardInset = 0;
-      _lastKeyboardInset = 0;
+      if (!compact) _dockTray = false;
       _keyboardPanelHeight = null;
     }
-    if (compact && !_voiceActive && !_editorActive) {
-      if (!_expanded &&
-          _lastKeyboardInset > 0 &&
-          _lastKeyboardInset == _keyboardInset) {
-        final panel =
-            _panelKey.currentContext?.findRenderObject() as RenderBox?;
-        if (panel != null && panel.hasSize) {
-          _keyboardPanelHeight = panel.size.height;
-        }
+    final inset = media.viewInsets.bottom;
+    if (compact && !_dockTray) {
+      _keyboardPanelHeight = null;
+      _keyboardInset = inset;
+    } else if (compact && !_expanded && !_voiceActive && !_editorActive) {
+      if (inset > _keyboardInset) _keyboardInset = inset;
+      if (inset < _keyboardInset) {
+        // The previous frame may already contain the tray. Prefer the height
+        // captured before opening it so the keyboard space is counted once.
+        _keyboardPanelHeight ??= _panelHeight;
       }
-      if (media.viewInsets.bottom > _keyboardInset) {
-        _keyboardInset = media.viewInsets.bottom;
-      }
-      _lastKeyboardInset = media.viewInsets.bottom;
     }
-    // Menus dismiss the keyboard; grow below the draft instead of moving it down.
-    final dockedHeight =
-        _keyboardPanelHeight != null && media.viewInsets.bottom < _keyboardInset
-        ? _keyboardPanelHeight! + _keyboardInset - media.viewInsets.bottom
+    final dockedHeight = _dockTray && _keyboardPanelHeight != null
+        ? _keyboardPanelHeight! + _keyboardInset - inset
         : null;
     final composer = QuickAddComposer(
       key: _composerKey,
       compact: compact,
       expanded: compact && _expanded,
+      onCompactTrayDockChanged: (dock) {
+        if (_expanded) return;
+        setState(() {
+          _dockTray = dock && inset > 0;
+          if (_dockTray) {
+            // Freeze before the first keyboard animation frame.
+            _keyboardPanelHeight ??= _panelHeight;
+          }
+        });
+      },
       onExpand: () {
         if (_expanded) return;
         final height = _panelKey.currentContext?.size?.height;
@@ -191,6 +211,14 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
                         minimum: EdgeInsets.only(top: _expanded ? 0 : 16),
                         child: LayoutBuilder(
                           builder: (context, constraints) {
+                            final maxCompactHeight = media.size.height * .86;
+                            final naturalMaxHeight = math.min(
+                              constraints.maxHeight,
+                              math.max(
+                                math.min(constraints.maxHeight, 140.0),
+                                maxCompactHeight - inset,
+                              ),
+                            );
                             return Align(
                               alignment: Alignment.bottomCenter,
                               child: TweenAnimationBuilder<double>(
@@ -200,7 +228,12 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
                                   AppMotion.panel,
                                 ),
                                 curve: AppMotion.curve,
-                                builder: (context, progress, child) => SizedBox(
+                                builder: (context, progress, child) => Container(
+                                  constraints: _expanded || dockedHeight != null
+                                      ? null
+                                      : BoxConstraints(
+                                          maxHeight: naturalMaxHeight,
+                                        ),
                                   height: _expanded
                                       ? _compactHeight +
                                             (constraints.maxHeight -
@@ -208,7 +241,10 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
                                                 progress
                                       : dockedHeight?.clamp(
                                           0.0,
-                                          constraints.maxHeight,
+                                          math.min(
+                                            constraints.maxHeight,
+                                            maxCompactHeight,
+                                          ),
                                         ),
                                   child: child,
                                 ),
@@ -219,7 +255,7 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
                                   borderRadius: _expanded
                                       ? BorderRadius.zero
                                       : const BorderRadius.vertical(
-                                          top: Radius.circular(12),
+                                          top: Radius.circular(22),
                                         ),
                                   child: ThemeBackground(
                                     zone: ThemeBackgroundZone.quickAdd,
@@ -256,11 +292,7 @@ class _SidebarQuickAddDialogState extends State<_SidebarQuickAddDialog> {
     );
     if (Router.maybeOf(context) == null) return dialog;
     return BackButtonListener(
-      onBackButtonPressed: () async {
-        if (_voiceActive || _editorActive) return false;
-        widget.onClose();
-        return true;
-      },
+      onBackButtonPressed: _handleBackButton,
       child: dialog,
     );
   }

@@ -18,6 +18,7 @@ class QuickAddComposer extends ConsumerStatefulWidget {
     this.compact = false,
     this.expanded = false,
     this.onExpand,
+    this.onCompactTrayDockChanged,
     this.focusNode,
     super.key,
   });
@@ -39,6 +40,7 @@ class QuickAddComposer extends ConsumerStatefulWidget {
   final bool compact;
   final bool expanded;
   final VoidCallback? onExpand;
+  final ValueChanged<bool>? onCompactTrayDockChanged;
   final FocusNode? focusNode;
 
   @override
@@ -59,8 +61,9 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
   final _hintsKey = GlobalKey();
   final _ownedInputFocus = FocusNode();
   FocusNode get _inputFocus => widget.focusNode ?? _ownedInputFocus;
+  bool _defaultDateCleared = false;
   DateTime? get _textDefaultDate =>
-      widget.dateInText ? null : widget.defaultDate;
+      widget.dateInText || _defaultDateCleared ? null : widget.defaultDate;
   bool _editorOpen = false;
   String? _kanbanStatusId;
   Offset _headerDrag = Offset.zero;
@@ -150,29 +153,52 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
       enabled: !_busy,
       autofocus: true,
       maxLines: 4,
-      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w400,
-        fontVariations: const [FontVariation('wght', 400)],
-        color: context.appColors.primaryText,
-      ),
+      style: widget.compact
+          ? Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontSize: 18,
+              height: 1.35,
+              fontWeight: FontWeight.w600,
+              fontVariations: const [FontVariation('wght', 600)],
+              color: context.appColors.primaryText,
+            )
+          : Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w400,
+              fontVariations: const [FontVariation('wght', 400)],
+              color: context.appColors.primaryText,
+            ),
       textInputAction: TextInputAction.done,
-      decoration: InputDecoration(
-        hintText: l10n.quickAddHint,
-        hintStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w300,
-          fontVariations: const [FontVariation('wght', 300)],
-          color: context.appColors.secondaryText.withValues(alpha: .65),
-        ),
-        hintMaxLines: 2,
-        filled: true,
-        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-        border: InputBorder.none,
-        enabledBorder: InputBorder.none,
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: context.appColors.accent),
-        ),
-        disabledBorder: InputBorder.none,
-      ),
+      decoration: widget.compact
+          ? InputDecoration(
+              hintStyle: TextStyle(
+                color: context.appColors.mutedText,
+                fontWeight: FontWeight.w500,
+              ),
+              hintMaxLines: 2,
+              filled: false,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 4),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+            )
+          : InputDecoration(
+              hintText: l10n.quickAddHint,
+              hintStyle: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w300,
+                fontVariations: const [FontVariation('wght', 300)],
+                color: context.appColors.secondaryText.withValues(alpha: .65),
+              ),
+              hintMaxLines: 2,
+              filled: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: UnderlineInputBorder(
+                borderSide: BorderSide(color: context.appColors.accent),
+              ),
+              disabledBorder: InputBorder.none,
+            ),
       onChanged: (_) => _syncDraft(),
       onSubmitted: (_) => _submit(),
     );
@@ -247,7 +273,6 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
       onChanged: _syncDraft,
       onClose: _toggleComment,
     );
-    final canSubmit = !_busy && _controller.text.trim().isNotEmpty;
     final submit = Tooltip(
       message: l10n.commonAdd,
       excludeFromSemantics: true,
@@ -256,25 +281,11 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
           label: iconsOnly ? l10n.commonAdd : null,
           child: ShadButton(
             key: const Key('sidebar-quick-add-submit'),
-            width: widget.compact ? 48 : (iconsOnly ? 40 : null),
-            height: widget.compact ? 48 : 40,
-            padding: widget.compact || iconsOnly ? EdgeInsets.zero : null,
-            backgroundColor: widget.compact ? context.appColors.accent : null,
-            foregroundColor: widget.compact
-                ? context.appColors.onAccent
-                : null,
-            decoration: widget.compact
-                ? ShadDecoration(
-                    border: ShadBorder.all(
-                      color: context.appColors.accent,
-                      radius: BorderRadius.circular(24),
-                    ),
-                  )
-                : null,
-            enabled: widget.compact ? canSubmit : !_busy,
-            onPressed: widget.compact
-                ? (canSubmit ? _submit : null)
-                : (_busy ? null : _submit),
+            width: iconsOnly ? 40 : null,
+            height: 40,
+            padding: iconsOnly ? EdgeInsets.zero : null,
+            enabled: !_busy,
+            onPressed: _busy ? null : _submit,
             leading: _busy
                 ? SizedBox.square(
                     dimension: 18,
@@ -283,17 +294,11 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
                       color: context.appColors.onAccent,
                     ),
                   )
-                : widget.compact
-                ? null
                 : const Icon(LucideIcons.plus),
-            trailing: widget.compact || iconsOnly
+            trailing: iconsOnly
                 ? null
                 : const Icon(LucideIcons.cornerDownLeft, size: 16),
-            child: widget.compact
-                ? const Icon(LucideIcons.arrowUp)
-                : iconsOnly
-                ? null
-                : Text(l10n.commonAdd),
+            child: iconsOnly ? null : Text(l10n.commonAdd),
           ),
         ),
       ),
@@ -302,7 +307,7 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
       controller: _controller,
       header: _compactHeader(),
       input: input,
-      comment: comment,
+      comment: _commentExpanded ? _compactComment(comment) : null,
       commentExpanded: _commentExpanded,
       commentHasContent: _hasComment,
       enabled: !_busy,
@@ -311,11 +316,15 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
       projectId: widget.projectId,
       kanbanStatusId: _kanbanStatusId,
       onChanged: _syncDraft,
-      onCommentToggle: _toggleComment,
+      onCommentToggle: () {
+        if (!_commentExpanded) FocusScope.of(context).unfocus();
+        _toggleComment();
+      },
       onKanbanStatusChanged: (statusId) =>
           setState(() => _kanbanStatusId = statusId),
-      onExpand: _expand,
-      submit: submit,
+      onTrayDockChanged: widget.onCompactTrayDockChanged,
+      onClearDefaultDate: () => setState(() => _defaultDateCleared = true),
+      submit: _compactSubmit(),
       expanded: widget.expanded,
     );
     return ShortcutHintsScope(
@@ -456,6 +465,109 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
     );
   }
 
+  Widget _compactComment(_QuickAddCommentField comment) {
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: ShortcutHintsScope(
+        hints: [ShortcutHint(context.l10n.commonDone, 'Enter')],
+        enabled: comment.enabled,
+        child: Focus(
+          canRequestFocus: false,
+          onKeyEvent: comment._onKeyEvent,
+          child: TextField(
+            key: const Key('quick-add-comment-input'),
+            controller: comment.controller,
+            enabled: comment.enabled,
+            autofocus: true,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.done,
+            minLines: 2,
+            maxLines: 3,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.45,
+              color: colors.primaryText,
+            ),
+            onChanged: (_) => comment.onChanged(),
+            onEditingComplete: () {},
+            onSubmitted: (_) => comment._finish(),
+            decoration: InputDecoration(
+              hintText: context.l10n.taskCommentHint,
+              hintStyle: TextStyle(color: colors.mutedText),
+              filled: true,
+              fillColor: colors.surfaceTint,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 11,
+                vertical: 9,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _compactSubmit() => ValueListenableBuilder<TextEditingValue>(
+    valueListenable: _controller,
+    builder: (context, value, _) {
+      final colors = context.appColors;
+      final busy = _busy;
+      final enabled =
+          !busy &&
+          hasCompactQuickAddTitle(
+            ref,
+            value.text,
+            defaultDate: _textDefaultDate,
+          );
+      return Tooltip(
+        message: context.l10n.commonAdd,
+        child: Semantics(
+          button: true,
+          enabled: enabled,
+          child: InkWell(
+            key: const Key('sidebar-quick-add-submit'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: enabled ? _submit : null,
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Opacity(
+                opacity: enabled ? 1 : .35,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.accentFill,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: busy
+                      ? SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.onAccent,
+                          ),
+                        )
+                      : Icon(LucideIcons.arrowUp, color: colors.onAccent),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+
   void _expand() {
     if (!_busy && !widget.expanded) widget.onExpand?.call();
   }
@@ -579,6 +691,10 @@ class _QuickAddComposerState extends ConsumerState<QuickAddComposer> {
   Future<void> _submit() async {
     final input = _controller.text.trim();
     if (input.isEmpty || _busy) return;
+    if (widget.compact &&
+        !hasCompactQuickAddTitle(ref, input, defaultDate: _textDefaultDate)) {
+      return;
+    }
     _syncDraft();
     final task = await ref
         .read(quickAddViewModelProvider(_identity).notifier)

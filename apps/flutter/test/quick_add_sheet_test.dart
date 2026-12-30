@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +8,7 @@ import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/data/repositories/projects/project_repository_impl.dart';
 import 'package:pomodoist/data/repositories/tasks/task_repository_impl.dart';
 import 'package:pomodoist/data/services/local/database/app_database.dart'
-    hide KanbanSettings;
+    show AppDatabase;
 import 'package:pomodoist/data/services/local/outbox_service.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
@@ -22,7 +23,8 @@ import 'package:pomodoist/ui/tasks/view_models/kanban_board_controller.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_bar.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_compact_sheet.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_dialog.dart';
-import 'package:pomodoist/ui/tasks/widgets/quick_add_project_picker.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_details.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_time_wheel_dialog.dart';
 import 'package:pomodoist/utils/clock.dart';
 
 import 'support/test_app.dart';
@@ -30,6 +32,13 @@ import 'support/test_app.dart';
 const _header = Key('quick-add-sheet-header');
 const _input = Key('sidebar-quick-add-input');
 const _submit = Key('sidebar-quick-add-submit');
+const _date = Key('quick-add-compact-date');
+const _priority = Key('quick-add-compact-priority');
+const _commentToggle = Key('quick-add-comment-toggle');
+const _commentInput = Key('quick-add-comment-input');
+const _timeCard = Key('quick-add-time-card');
+const _timeConfirm = Key('quick-add-time-confirm');
+const _search = Key('quick-add-project-search');
 
 Future<void> _open(
   WidgetTester tester, {
@@ -432,24 +441,28 @@ void main() {
       final controller = tester
           .widget<TextField>(find.byKey(_input))
           .controller!;
-      await tester.tap(find.byIcon(LucideIcons.flag));
+      await tester.tap(find.byKey(_priority));
       await tester.pumpAndSettle();
       for (final label in ['Urgent', 'High', 'Normal', 'Low']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('Use default'), findsNothing);
       for (var priority = 1; priority <= 4; priority++) {
-        expect(find.text('Priority $priority'), findsOneWidget);
+        final card = find.byKey(Key('quick-add-priority-$priority'));
+        expect(
+          find.descendant(of: card, matching: find.text('P$priority')),
+          findsOneWidget,
+        );
       }
-      await tester.tap(find.text('Priority 1'));
+      await tester.tap(find.byKey(const Key('quick-add-priority-1')));
       await tester.pumpAndSettle();
       expect(controller.text, 'Prepare report #Work p1 2p');
-      await tester.tap(find.byTooltip('Priority 1'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Priority 4'));
+      expect(find.byTooltip('Priority 1'), findsOneWidget);
+      expect(find.byKey(const Key('quick-add-chip-priority')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('quick-add-priority-4')));
       await tester.pumpAndSettle();
       expect(controller.text, 'Prepare report #Work p4 2p');
-      expect(find.text('P4'), findsNothing);
+      expect(find.byKey(const Key('quick-add-chip-priority')), findsNothing);
       expect(find.byTooltip('Priority 4'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -468,13 +481,13 @@ void main() {
       );
       await tester.enterText(find.byKey(_input), 'Отчёт p3');
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.byIcon(LucideIcons.flag));
-      await tester.tap(find.byIcon(LucideIcons.flag));
+      await tester.ensureVisible(find.byKey(_priority));
+      await tester.tap(find.byKey(_priority));
       await tester.pumpAndSettle();
       expect(find.text('Обычный'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      await tester.ensureVisible(find.text('Приоритет 4'));
-      await tester.tap(find.text('Приоритет 4'));
+      await tester.ensureVisible(find.text('Низкий'));
+      await tester.tap(find.text('Низкий'));
       await tester.pumpAndSettle();
       final controller = tester
           .widget<TextField>(find.byKey(_input))
@@ -527,15 +540,19 @@ void main() {
           expect(rect.size.width, greaterThanOrEqualTo(44));
           expect(rect.size.height, greaterThanOrEqualTo(44));
           expect(rect.top, rects.first.top);
-          expect(rect.left, greaterThanOrEqualTo(20));
-          expect(rect.right, lessThanOrEqualTo(width - 20));
+          expect(rect.left, greaterThanOrEqualTo(14));
+          expect(rect.right, lessThanOrEqualTo(width - 14));
           expect(rect.bottom, lessThanOrEqualTo(844 - 280));
         }
+        for (var i = 1; i < rects.length; i++) {
+          expect(rects[i].left - rects[i - 1].left, inInclusiveRange(42, 44));
+        }
         await tester.tap(find.byIcon(LucideIcons.timer));
+        tester.view.viewInsets = FakeViewPadding.zero;
         await tester.pumpAndSettle();
         expect(find.byType(PageView), findsOneWidget);
         expect(tester.getSize(find.byType(PageView)).width, greaterThan(100));
-        expect(find.byIcon(LucideIcons.flag), findsOneWidget);
+        expect(find.byKey(_priority), findsOneWidget);
         await tester.tap(find.byTooltip('Increase estimate'));
         await tester.pumpAndSettle();
         expect(
@@ -553,11 +570,52 @@ void main() {
         );
         await tester.testTextInput.receiveAction(TextInputAction.done);
         await tester.pumpAndSettle();
-        expect(find.byType(Badge), findsOneWidget);
+        expect(
+          find.descendant(of: find.byKey(_commentToggle), matching: find.byType(Badge)),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       });
     }
   }
+
+  testWidgets('ordinary keyboard dismissal restores natural sheet height', (
+    tester,
+  ) async {
+    await _open(tester, size: const Size(320, 568), initialText: 'Review');
+    final naturalHeight = _sheet(tester).height;
+    for (final inset in [260.0, 120.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pumpAndSettle();
+      expect(_sheet(tester).height, closeTo(naturalHeight, 1));
+      expect(_sheet(tester).height, lessThanOrEqualTo(568 * .86));
+      expect(_sheet(tester).bottom, closeTo(568 - inset, 1));
+    }
+  });
+
+  testWidgets('small-screen docking keeps the sheet top and height cap', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      size: const Size(320, 568),
+      keyboard: 260,
+      textScale: 1.5,
+      initialText: 'Prepare the quarterly report for the whole team '
+          'tomorrow #Work p2 3p',
+    );
+    final top = _sheet(tester).top;
+    expect(_sheet(tester).height, closeTo(568 * .86 - 260, 1));
+    await tester.tap(find.byKey(_date));
+    for (final inset in [260.0, 200.0, 130.0, 60.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(_sheet(tester).height, lessThanOrEqualTo(568 * .86));
+      expect(_sheet(tester).top, closeTo(top, 1));
+    }
+    expect(find.byKey(_submit).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'priority selection keeps input stable through keyboard transitions',
@@ -571,7 +629,7 @@ void main() {
       final headerTop = tester.getTopLeft(find.byKey(_header)).dy;
       await tester.tap(find.byTooltip('Priority 4'));
       await tester.pumpAndSettle();
-      for (final inset in [220.0, 100.0, 0.0]) {
+      for (final inset in [280.0, 220.0, 100.0, 0.0]) {
         tester.view.viewInsets = FakeViewPadding(bottom: inset);
         tester.view.padding = FakeViewPadding(
           top: 44,
@@ -584,7 +642,7 @@ void main() {
           closeTo(headerTop, 1),
         );
       }
-      await tester.tap(find.text('Priority 1'));
+      await tester.tap(find.byKey(const Key('quick-add-priority-1')));
       await tester.pumpAndSettle();
       final input = tester.widget<TextField>(find.byKey(_input));
       expect(input.controller!.text, 'Review p1');
@@ -599,7 +657,7 @@ void main() {
       await tester.pumpAndSettle();
       tester.view.physicalSize = const Size(700, 430);
       await tester.pumpAndSettle();
-      expect(_sheet(tester).height, lessThan(350));
+      expect(_sheet(tester).height, lessThanOrEqualTo(430 * .86));
       expect(_sheet(tester).bottom, lessThanOrEqualTo(430));
       expect(
         tester.widget<TextField>(find.byKey(_input)).controller,
@@ -621,16 +679,73 @@ void main() {
       );
       if (expanded) await _swipe(tester, const Offset(0, -100));
       await tester.tap(find.byKey(const Key('quick-add-compact-date')));
+      tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
       expect(find.byTooltip('Previous month'), findsOneWidget);
-      expect(find.text('Date and time'), findsOneWidget);
+      expect(find.byKey(_timeCard), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.byKey(_submit)).dy,
+        lessThan(tester.getTopLeft(find.byTooltip('Previous month')).dy),
+      );
+      if (!expanded) expect(_sheet(tester).top, greaterThan(0));
       await tester.tap(find.byKey(const Key('quick-add-compact-project')));
       await tester.pumpAndSettle();
-      expect(find.byType(ShadInput), findsOneWidget);
+      expect(find.byKey(_search), findsOneWidget);
       expect(find.byTooltip('Previous month'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('project search stays usable when the keyboard returns', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      size: const Size(320, 568),
+      keyboard: 260,
+      initialText: 'Report',
+    );
+    await tester.tap(find.byKey(const Key('quick-add-compact-project')));
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    final search = find.byKey(_search);
+    await tester.enterText(search, 'Work');
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    expect(search.hitTestable(), findsOneWidget);
+    expect(tester.getBottomRight(search).dy, lessThanOrEqualTo(308));
+    expect(tester.widget<TextField>(search).controller!.text, 'Work');
+    expect(find.byKey(_submit).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('switching from focused project search docks the date tray', (
+    tester,
+  ) async {
+    await _open(tester, initialText: 'Report');
+    await tester.tap(find.byKey(const Key('quick-add-compact-project')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(_search), 'Work');
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    final editable = find.descendant(
+      of: find.byKey(_search),
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+    final top = _sheet(tester).top;
+    await tester.tap(find.byKey(_date));
+    for (final inset in [280.0, 210.0, 140.0, 70.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(_sheet(tester).top, closeTo(top, 1));
+    }
+    expect(find.byKey(_search), findsNothing);
+    expect(find.byKey(_timeCard), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('empty sheet is compact and metadata still follows the input', (
     tester,
@@ -651,24 +766,29 @@ void main() {
     expect(_sheet(tester).height, closeTo(emptyHeight, 1));
   });
 
-  testWidgets('compact toolbar switches between one inline tray and comments', (
+  testWidgets('comment toggles independently of the active inline tray', (
     tester,
   ) async {
     await _open(tester, initialText: 'Prepare report p2');
     await tester.tap(find.byKey(const Key('quick-add-compact-priority')));
     await tester.pumpAndSettle();
-    expect(find.text('Priority 1'), findsOneWidget);
+    expect(find.byKey(const Key('quick-add-priority-1')), findsOneWidget);
     expect(find.byTooltip('Previous month'), findsNothing);
 
     await tester.tap(find.byKey(const Key('quick-add-compact-date')));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Previous month'), findsOneWidget);
-    expect(find.text('Priority 1'), findsNothing);
+    expect(find.byKey(const Key('quick-add-priority-1')), findsNothing);
 
     await tester.tap(find.byKey(const Key('quick-add-comment-toggle')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('quick-add-comment-input')), findsOneWidget);
-    expect(find.byKey(const Key('quick-add-compact-date')), findsOneWidget);
+    expect(find.byKey(_date), findsOneWidget);
+    expect(find.byKey(_timeCard), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(_commentInput)).dy,
+      lessThan(tester.getTopLeft(find.byKey(_priority)).dy),
+    );
   });
 
   testWidgets('compact comment is submitted as task description', (tester) async {
@@ -699,6 +819,415 @@ void main() {
     await tester.tap(find.byKey(_submit));
     final task = await tester.runAsync(() => taskFuture);
     expect(task!.single.description, 'Bring originals');
+  });
+
+  testWidgets('title edits immediately enable and disable compact Add', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      location: '/today',
+      clock: FixedClock(DateTime(2026, 11, 6)),
+    );
+    final title = tester.widget<TextField>(find.byKey(_input));
+    expect(title.style!.fontSize, 18);
+    expect(title.style!.fontWeight, FontWeight.w600);
+    expect(title.decoration!.focusedBorder, InputBorder.none);
+    expect(title.decoration!.filled, isFalse);
+    expect(title.decoration!.hintText, isNotEmpty);
+    final submit = find.byKey(_submit);
+    final opacity = find.descendant(of: submit, matching: find.byType(Opacity));
+    expect(tester.getSize(submit), const Size.square(44));
+    expect(title.controller!.text, 'Today ');
+    expect(tester.widget<InkWell>(submit).onTap, isNull);
+    for (final (text, enabled) in [
+      ('Today Report', true),
+      ('p1', false),
+      ('#Work', false),
+      ('2026-11-06', false),
+      ('   ', false),
+      ('Report', true),
+      ('', false),
+    ]) {
+      await tester.enterText(find.byKey(_input), text);
+      await tester.pump();
+      expect(tester.widget<InkWell>(submit).onTap != null, enabled);
+      expect(tester.widget<Opacity>(opacity).opacity, enabled ? 1 : .35);
+    }
+  });
+
+  testWidgets('pills switch trays below a grouped toolbar without expanding', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      size: const Size(390, 568),
+      initialText: 'Review 2026-11-06 12:00 p2 3p',
+      clock: FixedClock(DateTime(2026, 11, 6)),
+    );
+    final colors = tester.element(find.byKey(_input)).appColors;
+    BoxDecoration background(Finder target) => tester
+        .widget<Container>(
+          find.descendant(of: target, matching: find.byType(Container)).first,
+        )
+        .decoration! as BoxDecoration;
+    final date = find.byKey(const Key('quick-add-chip-date'));
+    final project = find.byKey(const Key('quick-add-chip-project'));
+    final priority = find.byKey(const Key('quick-add-chip-priority'));
+    final focus = find.byKey(const Key('quick-add-chip-focus'));
+    expect(find.text('Today 12:00'), findsOneWidget);
+    expect(background(date).border, isNull);
+    expect(background(date).color, colors.quickAddBackground(colors.success));
+    final dateColor = colors.quickAddStyle(colors.success).color;
+    expect(
+      tester.widget<Text>(find.text('Today 12:00')).style!.color,
+      dateColor,
+    );
+    final icon = find.descendant(of: date, matching: find.byType(Icon));
+    expect(IconTheme.of(tester.element(icon)).color, dateColor);
+    expect(background(project).color, colors.quickAddBackground(colors.info));
+    expect(background(priority).color, colors.quickAddBackground(colors.warning));
+    expect(background(focus).color, colors.accentTint);
+    expect(background(find.byKey(_date)).color, Colors.transparent);
+    expect(find.byType(Badge), findsNWidgets(2));
+    expect(
+      tester.getBottomLeft(date).dy,
+      lessThan(tester.getTopLeft(find.byKey(_date)).dy),
+    );
+    await tester.tap(date);
+    await tester.pumpAndSettle();
+    expect(background(find.byKey(_date)).color, colors.accentTint);
+    expect(_sheet(tester).height, closeTo(568 * .86, 1));
+    final toolbar = tester.getRect(find.byKey(_submit));
+    await tester.ensureVisible(find.text('Clear date'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(_submit)), toolbar);
+    expect(find.text('Clear date').hitTestable(), findsOneWidget);
+    await tester.tap(priority);
+    await tester.pumpAndSettle();
+    expect(background(find.byKey(_date)).color, Colors.transparent);
+    expect(background(find.byKey(_priority)).color, colors.accentTint);
+    expect(find.byKey(_timeCard), findsNothing);
+    expect(find.text('High'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('High')).dy,
+      greaterThan(tester.getBottomLeft(find.byKey(_priority)).dy),
+    );
+    await tester.tap(focus);
+    await tester.pumpAndSettle();
+    expect(find.byType(PageView), findsOneWidget);
+    await tester.tap(project);
+    await tester.pumpAndSettle();
+    expect(find.byKey(_search), findsOneWidget);
+    expect(find.byType(PageView), findsNothing);
+  });
+
+  testWidgets('comment respects composition, Shift+Enter and title focus', (
+    tester,
+  ) async {
+    await _open(tester, initialText: 'Review');
+    await tester.tap(find.byKey(_commentToggle));
+    await tester.pumpAndSettle();
+    final comment = find.byKey(_commentInput);
+    await tester.enterText(comment, 'Note');
+    final field = tester.widget<TextField>(comment);
+    expect(field.style!.fontSize, 13);
+    final controller = field.controller!;
+    controller.value = controller.value.copyWith(
+      composing: const TextRange(start: 0, end: 4),
+    );
+    field.onSubmitted!('Note');
+    await tester.pump();
+    expect(comment, findsOneWidget);
+    controller.clearComposing();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(controller.text, 'Note\n');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(comment, findsNothing);
+    expect(tester.widget<TextField>(find.byKey(_input)).focusNode!.hasFocus, isTrue);
+    await tester.tap(find.byKey(_commentToggle));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(comment).controller!.text, 'Note\n');
+  });
+
+  testWidgets('calendar renders Sunday first and only the visible month', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      initialText: 'Review 2026-12-30 14:30 90m p2',
+      clock: FixedClock(DateTime(2026, 12, 29)),
+      locale: const Locale('zh'),
+    );
+    await tester.tap(find.byKey(_date));
+    await tester.pumpAndSettle();
+    final header = find.byKey(const Key('quick-add-weekdays'));
+    final context = tester.element(header);
+    final labels = tester.widgetList<Text>(
+      find.descendant(of: header, matching: find.byType(Text)),
+    );
+    expect(
+      labels.map((label) => label.data),
+      MaterialLocalizations.of(context).narrowWeekdays,
+    );
+    expect(labels.length, 7);
+    expect(find.text('12月'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('31'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('29')).style!.color,
+      context.appColors.accent,
+    );
+    expect(
+      tester.widget<Text>(find.text('30')).style!.color,
+      context.appColors.onAccent,
+    );
+    final l10n = AppLocalizations.of(context);
+    await tester.tap(find.byTooltip(l10n.nextMonth));
+    await tester.pumpAndSettle();
+    expect(find.text('2027年 1月'), findsOneWidget);
+    await tester.tap(find.text('6'));
+    await tester.pumpAndSettle();
+    final text = tester.widget<TextField>(find.byKey(_input)).controller!.text;
+    final schedule = const QuickAddParser().parse(text).schedule!;
+    expect(schedule.start!.toLocal(), DateTime(2027, 1, 6, 14, 30));
+    expect(schedule.duration, const Duration(minutes: 90));
+    expect(text, contains('p2'));
+    await tester.tap(find.byTooltip(l10n.nextMonth));
+    await tester.pumpAndSettle();
+    expect(find.text('28'), findsOneWidget);
+    expect(find.text('29'), findsNothing);
+    expect(find.text('31'), findsNothing);
+  });
+
+  testWidgets('time wheels apply on confirm and retain the all-day draft', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      initialText: 'Report 2026-11-06 p2',
+      clock: FixedClock(DateTime(2026, 11, 6)),
+    );
+    final controller = tester.widget<TextField>(find.byKey(_input)).controller!;
+    await tester.tap(find.byKey(_date));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All day'));
+    await tester.pumpAndSettle();
+    final wheels = find.byType(ListWheelScrollView);
+    expect(wheels, findsNWidgets(2));
+    expect(tester.getSize(wheels.first).height, 196);
+    expect(tester.widget<ListWheelScrollView>(wheels.first).itemExtent, 40);
+    int selected(Finder wheel) =>
+        (tester.widget<ListWheelScrollView>(wheel).controller!
+                as FixedExtentScrollController)
+            .selectedItem;
+    expect(selected(wheels.first), 12);
+    expect(selected(wheels.last), 0);
+    await tester.tap(find.descendant(of: wheels.first, matching: find.text('13')));
+    await tester.pumpAndSettle();
+    expect(selected(wheels.first), 13);
+    await tester.drag(wheels.last, const Offset(0, -80));
+    await tester.pumpAndSettle();
+    final minute = selected(wheels.last);
+    expect(minute, greaterThan(0));
+    expect(controller.text, 'Report 2026-11-06 p2');
+    await tester.tap(find.byKey(_timeConfirm));
+    await tester.pumpAndSettle();
+    TaskSchedule parsed() => const QuickAddParser().parse(controller.text).schedule!;
+    expect(parsed().start!.toLocal(), DateTime(2026, 11, 6, 13, minute));
+    expect(controller.text, contains('p2'));
+    await tester.tap(find.byTooltip('All day'));
+    await tester.pumpAndSettle();
+    expect(parsed().isAllDay, isTrue);
+    expect(parsed().displayDate, DateTime(2026, 11, 6));
+    await tester.tap(find.text('Time'));
+    await tester.pumpAndSettle();
+    expect(selected(wheels.first), 13);
+    expect(selected(wheels.last), minute);
+    await tester.tap(find.byTooltip('Enter time'));
+    await tester.pumpAndSettle();
+    final input = find.byKey(const Key('quick-add-time-input'));
+    await tester.enterText(input, '24:60');
+    await tester.pump();
+    expect(tester.widget<TextButton>(find.byKey(_timeConfirm)).onPressed, isNull);
+    await tester.enterText(input, '23:59');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Time wheels'));
+    await tester.pumpAndSettle();
+    expect(selected(wheels.first), 23);
+    expect(selected(wheels.last), 59);
+    await tester.tap(find.byKey(_timeConfirm));
+    await tester.pumpAndSettle();
+    expect(parsed().start!.toLocal(), DateTime(2026, 11, 6, 23, 59));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('confirm uses the tapped hour before wheel animation settles', (
+    tester,
+  ) async {
+    await _open(tester, initialText: 'Review 2026-11-06 10:30');
+    await tester.tap(find.byKey(_date));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_timeCard));
+    await tester.pumpAndSettle();
+    final hour = find.byType(ListWheelScrollView).first;
+    await tester.tap(find.descendant(of: hour, matching: find.text('11')));
+    await tester.pump();
+    await tester.tap(find.byKey(_timeConfirm));
+    await tester.pumpAndSettle();
+    final text = tester.widget<TextField>(find.byKey(_input)).controller!.text;
+    final schedule = const QuickAddParser().parse(text).schedule!;
+    expect(schedule.start!.toLocal(), DateTime(2026, 11, 6, 11, 30));
+  });
+
+  testWidgets('dragging during a wheel animation saves the settled hour', (
+    tester,
+  ) async {
+    await _open(tester, initialText: 'Review 2026-11-06 10:00');
+    await tester.tap(find.byKey(_date));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_timeCard));
+    await tester.pumpAndSettle();
+    final hour = find.byType(ListWheelScrollView).first;
+    final controller = tester.widget<ListWheelScrollView>(hour).controller!
+        as FixedExtentScrollController;
+    expect(controller.selectedItem, 10);
+    await tester.tap(find.descendant(of: hour, matching: find.text('12')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 30));
+    expect(controller.position.isScrollingNotifier.value, isTrue);
+    await tester.drag(hour, const Offset(0, 24));
+    await tester.pumpAndSettle();
+    final settledHour = controller.selectedItem;
+    expect(settledHour, isNot(12));
+    await tester.tap(find.byKey(_timeConfirm));
+    await tester.pumpAndSettle();
+    final text = tester.widget<TextField>(find.byKey(_input)).controller!.text;
+    final schedule = const QuickAddParser().parse(text).schedule!;
+    expect(schedule.start!.toLocal(), DateTime(2026, 11, 6, settledHour));
+  });
+
+  testWidgets('wheel labels and values follow arrow key steps', (tester) async {
+    await _open(tester, initialText: 'Review 2026-11-06 10:30');
+    await tester.tap(find.byKey(_date));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_timeCard));
+    await tester.pumpAndSettle();
+    final wheels = find.byType(ListWheelScrollView);
+    final material = MaterialLocalizations.of(tester.element(wheels.first));
+    for (final (wheel, label, key, value) in [
+      (
+        wheels.first,
+        material.timePickerHourLabel,
+        LogicalKeyboardKey.arrowDown,
+        '11',
+      ),
+      (
+        wheels.last,
+        material.timePickerMinuteLabel,
+        LogicalKeyboardKey.arrowUp,
+        '29',
+      ),
+    ]) {
+      await tester.tap(wheel);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+      final semantics = tester.getSemantics(find.bySemanticsLabel(label));
+      expect(semantics.getSemanticsData().value, value);
+    }
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Back dismisses typed time first after the keyboard closes', (
+    tester,
+  ) async {
+    const draft = 'Review 2026-11-06 10:30 90m p2';
+    await _open(tester, initialText: draft);
+    await tester.tap(find.byKey(_date));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_timeCard));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Enter time'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('quick-add-time-input')),
+      '14:45',
+    );
+    for (final inset in [280.0, 0.0]) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset);
+      await tester.pumpAndSettle();
+      expect(isCompactTimeWheelDialogOpen, isTrue);
+    }
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(isCompactTimeWheelDialogOpen, isFalse);
+    expect(find.byKey(const Key('quick-add-time-dialog')), findsNothing);
+    expect(find.byKey(_timeCard).hitTestable(), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byKey(_input)).controller!.text,
+      draft,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickAddComposer), findsNothing);
+  });
+
+  testWidgets('cancel, Escape, Back and barrier dismiss only time selection', (
+    tester,
+  ) async {
+    const draft = 'Review 2026-11-06 10:30 90m';
+    await _open(tester, initialText: draft);
+    await tester.tap(find.byKey(_date));
+    await tester.pumpAndSettle();
+    for (final action in ['cancel', 'escape', 'back', 'barrier']) {
+      await tester.tap(find.byKey(_timeCard));
+      await tester.pumpAndSettle();
+      final wheels = find.byType(ListWheelScrollView);
+      expect(wheels, findsNWidgets(2));
+      await tester.drag(wheels.first, const Offset(0, -64));
+      await tester.pumpAndSettle();
+      switch (action) {
+        case 'cancel':
+          await tester.tap(find.text('Cancel'));
+        case 'escape':
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        case 'back':
+          await tester.binding.handlePopRoute();
+        case 'barrier':
+          await tester.tapAt(const Offset(10, 10));
+      }
+      await tester.pumpAndSettle();
+      expect(wheels, findsNothing);
+      expect(find.byKey(_timeCard).hitTestable(), findsOneWidget);
+      expect(tester.widget<TextField>(find.byKey(_input)).controller!.text, draft);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('clearing an inherited date survives resizing to desktop', (
+    tester,
+  ) async {
+    await _open(tester, initialText: 'Report', defaultDate: DateTime(2026, 11, 6));
+    await tester.tap(find.byKey(_date));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear date'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('quick-add-chip-date')), findsNothing);
+    expect(find.text('Clear date'), findsNothing);
+    expect(tester.widget<TextField>(find.byKey(_input)).controller!.text, 'Report');
+    tester.view.physicalSize = const Size(1000, 844);
+    await tester.pumpAndSettle();
+    final details = tester.widget<QuickAddDetails>(
+      find.byType(QuickAddDetails),
+    );
+    expect(details.defaultDate, isNull);
+    expect(details.controller.text, 'Report');
   });
 
   testWidgets('compact date tray clears time and date tokens', (tester) async {
@@ -741,7 +1270,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('quick-add-compact-date')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Jan'), findsOneWidget);
+    expect(find.text('Jan 2027'), findsOneWidget);
+    controller.text = 'Review';
+    await tester.pumpAndSettle();
+    expect(find.text('Nov'), findsOneWidget);
   });
 
   testWidgets('compact project search and external A to B change clear group', (
@@ -753,6 +1285,8 @@ void main() {
       _testProject(inboxProjectId, 'Inbox'),
       _testProject('project-alpha', 'Alpha'),
       _testProject('project-beta', 'Beta'),
+      _testProject('unsupported', ' leading'),
+      for (var i = 1; i <= 6; i++) _testProject('extra-$i', 'Extra $i'),
     ];
     await tester.pumpWidget(
       ProviderScope(
@@ -786,7 +1320,6 @@ void main() {
                 onCommentToggle: () {},
                 onKanbanStatusChanged: (value) =>
                     setState(() => kanbanStatusId = value),
-                onExpand: null,
                 submit: const SizedBox.shrink(),
                 expanded: true,
               ),
@@ -798,17 +1331,66 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('quick-add-compact-project')));
     await tester.pumpAndSettle();
-    final search = find.byType(ShadInput);
+    final search = find.byKey(_search);
     expect(search, findsOneWidget);
+    expect(tester.getSize(search).height, 36);
+    final editableSearch = find.descendant(
+      of: search,
+      matching: find.byType(EditableText),
+    );
+    expect(tester.widget<EditableText>(editableSearch).focusNode.hasFocus, isFalse);
+    expect(find.byType(ChoiceChip), findsNothing);
+    final picker = find.byKey(const Key('quick-add-project-list'));
+    expect(tester.getSize(picker).height, 158);
+    final unsupported = find.byTooltip(
+      AppLocalizations.of(tester.element(search)).quickAddProjectNameUnsupported,
+    );
+    expect(
+      tester.widget<InkWell>(
+        find.descendant(of: unsupported, matching: find.byType(InkWell)),
+      ).onTap,
+      isNull,
+    );
+    expect(find.text('Alpha · Doing'), findsOneWidget);
+    await tester.tap(find.text('Unassigned'));
+    await tester.pumpAndSettle();
+    expect(kanbanStatusId, isNull);
+    await tester.tap(find.text('Doing'));
+    await tester.pumpAndSettle();
+    expect(kanbanStatusId, 'status-alpha');
+    await tester.enterText(search, 'not found');
+    await tester.pumpAndSettle();
+    expect(
+      find.text(AppLocalizations.of(tester.element(search)).noProjects),
+      findsOneWidget,
+    );
     await tester.enterText(search, 'Beta');
     await tester.pumpAndSettle();
-    final picker = find.byType(QuickAddProjectPicker);
     expect(find.descendant(of: picker, matching: find.text('Alpha')), findsNothing);
     expect(find.descendant(of: picker, matching: find.text('Beta')), findsWidgets);
 
+    expect(tester.widget<EditableText>(editableSearch).focusNode.hasFocus, isTrue);
+    expect(tester.getSize(picker).height, lessThanOrEqualTo(158));
+    await tester.tap(find.byKey(_priority));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('quick-add-compact-project')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'Beta');
     controller.value = const TextEditingValue(text: 'Task #Beta');
     await tester.pumpAndSettle();
     expect(kanbanStatusId, isNull);
+    await tester.tap(find.text('Doing'));
+    await tester.pumpAndSettle();
+    await tester.enterText(search, '');
+    await tester.pumpAndSettle();
+    final inbox = find.descendant(of: picker, matching: find.text('Inbox'));
+    await tester.tap(inbox.hitTestable());
+    await tester.pumpAndSettle();
+    expect(kanbanStatusId, isNull);
+    expect(find.byTooltip('Project: Inbox'), findsOneWidget);
+    final parsed = const QuickAddParser().parse(controller.text);
+    expect(parsed.content, 'Task');
+    expect(parsed.project, 'Inbox');
   });
 
   testWidgets('synthetic unassigned status is submitted as null', (tester) async {
@@ -830,6 +1412,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.dark(),
+          builder: testAppBuilder,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -844,6 +1427,12 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(_input), 'p1 #Work');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(submittedStatusId, 'unset');
+    await tester.enterText(find.byKey(_input), 'Task');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(_submit));
     await tester.pumpAndSettle();
@@ -990,6 +1579,20 @@ void main() {
         'Prepare report tomorrow #Work 2p',
       );
       await tester.pumpAndSettle();
+      for (final key in [
+        _date,
+        const Key('quick-add-compact-project'),
+        _priority,
+        const Key('quick-add-compact-focus'),
+        _commentToggle,
+      ]) {
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+        expect(find.byKey(_submit).hitTestable(), findsOneWidget);
+        expect(find.byKey(key).hitTestable(), findsOneWidget);
+        expect(tester.getBottomRight(find.byKey(_submit)).dy, lessThanOrEqualTo(308));
+        expect(tester.takeException(), isNull);
+      }
       await _swipe(tester, const Offset(0, -100));
       expect(_sheet(tester).bottom, closeTo(308, 1));
       expect(_sheet(tester).top, closeTo(0, 1));
@@ -1040,7 +1643,16 @@ ProjectItem _testProject(String id, String name) => ProjectItem(
 KanbanBoardSnapshot _testKanbanSnapshot(List<ProjectItem> projects) {
   final now = DateTime(2026, 1, 1);
   return KanbanBoardSnapshot(
-    statuses: const [],
+    statuses: [
+      KanbanStatus(
+        id: 'status-alpha',
+        userId: 'user-1',
+        name: 'Doing',
+        orderKey: '1',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ],
     settings: KanbanSettings(
       id: 'kanban-settings-test',
       userId: 'user-1',

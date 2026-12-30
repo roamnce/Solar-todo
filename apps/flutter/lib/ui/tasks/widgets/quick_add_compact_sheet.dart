@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
 
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
@@ -11,7 +13,6 @@ import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
-import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
 import 'package:pomodoist/ui/tasks/view_models/kanban_board_controller.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_details_view_model.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_metadata_edit.dart';
@@ -19,9 +20,23 @@ import 'package:pomodoist/ui/tasks/view_models/quick_add_text_controller.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_color_picker.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_focus_estimate.dart';
-import 'package:pomodoist/ui/tasks/widgets/quick_add_project_picker.dart';
+import 'package:pomodoist/ui/tasks/widgets/quick_add_time_wheel_dialog.dart';
 
 enum CompactQuickAddTray { date, project, priority, focus, comment }
+
+bool hasCompactQuickAddTitle(
+  WidgetRef ref,
+  String text, {
+  required DateTime? defaultDate,
+}) {
+  final details = ref.read(quickAddDetailsViewModelProvider.notifier);
+  final analysis = details.analyze(
+    text,
+    now: details.now(),
+    defaultDate: defaultDate,
+  );
+  return analysis.parsed.content.trim().isNotEmpty;
+}
 
 class QuickAddCompactPanel extends ConsumerStatefulWidget {
   const QuickAddCompactPanel({
@@ -39,7 +54,8 @@ class QuickAddCompactPanel extends ConsumerStatefulWidget {
     required this.onChanged,
     required this.onCommentToggle,
     required this.onKanbanStatusChanged,
-    required this.onExpand,
+    this.onTrayDockChanged,
+    this.onClearDefaultDate,
     required this.submit,
     this.expanded = false,
     super.key,
@@ -59,7 +75,8 @@ class QuickAddCompactPanel extends ConsumerStatefulWidget {
   final VoidCallback onChanged;
   final VoidCallback onCommentToggle;
   final ValueChanged<String?> onKanbanStatusChanged;
-  final VoidCallback? onExpand;
+  final ValueChanged<bool>? onTrayDockChanged;
+  final VoidCallback? onClearDefaultDate;
   final Widget submit;
   final bool expanded;
 
@@ -75,11 +92,21 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
   String? _lastProjectId;
   bool _projectSelectionInitialized = false;
 
+  TimeOfDay _timeDraft = const TimeOfDay(hour: 12, minute: 0);
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   void _openTray(CompactQuickAddTray tray) {
     if (!widget.enabled) return;
+    final next = _tray == tray ? null : tray;
+    widget.onTrayDockChanged?.call(next != null);
     FocusScope.of(context).unfocus();
-    if (!widget.expanded) widget.onExpand?.call();
-    setState(() => _tray = _tray == tray ? null : tray);
+    setState(() => _tray = next);
   }
 
   @override
@@ -95,20 +122,15 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
           defaultDate: widget.defaultDate,
         );
         final parsed = analysis.parsed;
-        final schedule = parsed.schedule ??
-            (parsed.dueDate == null && !parsed.hasInvalidExplicitDate
-                ? (widget.defaultDate == null
-                      ? null
-                      : TaskSchedule.allDay(widget.defaultDate!))
-                : null);
-        final scheduleMonth = schedule == null
-            ? null
-            : DateTime(schedule.displayDate.year, schedule.displayDate.month);
-        if (!_sameMonth(_lastScheduleMonth, scheduleMonth)) {
-          _lastScheduleMonth = scheduleMonth;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) setState(() => _visibleMonth = scheduleMonth);
-          });
+        final schedule = parsed.schedule;
+        final date = schedule?.displayDate;
+        final month = date == null ? null : DateTime(date.year, date.month);
+        if (_lastScheduleMonth != month) {
+          _lastScheduleMonth = month;
+          _visibleMonth = month;
+        }
+        if (schedule?.start case final start?) {
+          _timeDraft = TimeOfDay.fromDateTime(start.toLocal());
         }
         final selectedProject = _selectedProject(
           viewState.allProjects,
@@ -138,10 +160,6 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
           preset: viewState.focusPreset,
         );
         final priority = parsed.priority ?? widget.defaultPriority ?? 4;
-        final needsKanban = selectedProject != null &&
-            selectedProject.id != inboxProjectId &&
-            (_tray == CompactQuickAddTray.project ||
-                widget.kanbanStatusId != null);
         Widget panel(KanbanBoardSnapshot? snapshot) => _buildPanelContent(
           context,
           details,
@@ -153,22 +171,22 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
           priority,
           viewState,
         );
-        if (!needsKanban) return panel(null);
         return Consumer(
           builder: (context, ref, _) {
-            AsyncValue<KanbanBoardSnapshot>? boardValue;
-            try {
-              boardValue = ref.watch(
-                kanbanScreenBoardProvider(selectedProject.id),
-              );
-            } catch (_) {
-              boardValue = null;
+            if (selectedProject == null ||
+                selectedProject.id == inboxProjectId ||
+                (_tray != CompactQuickAddTray.project &&
+                    widget.kanbanStatusId == null)) {
+              return panel(null);
             }
-            final board = boardValue?.value;
-            final snapshot = board == null
-                ? null
-                : projectKanbanSnapshot(board, selectedProject.id);
-            return panel(snapshot);
+            final board = ref.watch(
+              kanbanScreenBoardProvider(selectedProject.id),
+            ).value;
+            return panel(
+              board == null
+                  ? null
+                  : projectKanbanSnapshot(board, selectedProject.id),
+            );
           },
         );
       },
@@ -192,35 +210,89 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
       snapshot,
       widget.kanbanStatusId,
     );
-    return Column(
+    final draft = SingleChildScrollView(
+      primary: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                widget.input,
+                if (widget.commentExpanded && widget.comment != null)
+                  widget.comment!,
+              ],
+            ),
+          ),
+          _chips(
+            context,
+            schedule: schedule,
+            now: details.now(),
+            projectLabel: projectLabel,
+            selectedProject: selectedProject,
+            hasProjectSelection: widget.controller.text.trim().isNotEmpty ||
+                (selectedProject != null &&
+                    (selectedProject.id != inboxProjectId ||
+                        widget.projectId != null)),
+            priority: priority,
+            estimate: estimate,
+          ),
+        ],
+      ),
+    );
+    final colors = context.appColors;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep the header (48) and toolbar (44 + padding + divider) pinned.
+        // Bound a long draft separately so a tray always has room to scroll.
+        final available = math.max(0.0, constraints.maxHeight - 48 - 63);
+        // Keep the 36 px search field and its 12 px top inset above the IME.
+        final draftFloor = _tray == CompactQuickAddTray.project ? 68.0 : 88.0;
+        final trayReserve = _tray == null
+            ? 0.0
+            : math.min(88.0, math.max(0.0, available - draftFloor));
+        return Column(
           mainAxisSize: widget.expanded ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             widget.header,
-            Flexible(
-              fit: widget.expanded ? FlexFit.tight : FlexFit.loose,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    widget.input,
-                    if (widget.commentExpanded && widget.comment != null)
-                      widget.comment!,
-                    _chips(
-                      context,
-                      schedule: schedule,
-                      projectLabel: projectLabel,
-                      selectedProject: selectedProject,
-                      hasProjectSelection: selectedProject != null &&
-                          (selectedProject.id != inboxProjectId ||
-                              parsed.project != null ||
-                              widget.projectId != null),
-                      priority: priority,
-                      estimate: estimate,
-                    ),
-                    if (_tray != null)
-                      _trayContent(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: available - trayReserve),
+              child: draft,
+            ),
+            if (widget.expanded && _tray == null) const Spacer(),
+            _toolbar(
+              context,
+              schedule: schedule,
+              projectLabel: projectLabel,
+              priority: priority,
+              estimate: estimate,
+            ),
+            if (_tray != null)
+              Flexible(
+                fit: widget.expanded ? FlexFit.tight : FlexFit.loose,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.canvas,
+                    border: Border(top: BorderSide(color: colors.border)),
+                  ),
+                  child: SingleChildScrollView(
+                    key: ValueKey(_tray),
+                    primary: false,
+                    padding: const EdgeInsets.fromLTRB(18, 12, 18, 8),
+                    child: Focus(
+                      canRequestFocus: false,
+                      onFocusChange: (focused) {
+                        // Search and numeric entry need the tray above the IME.
+                        if (focused &&
+                            (_tray == CompactQuickAddTray.project ||
+                                _tray == CompactQuickAddTray.focus)) {
+                          widget.onTrayDockChanged?.call(false);
+                        }
+                      },
+                      child: _trayContent(
                         context,
                         details,
                         parsed,
@@ -231,21 +303,14 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
                         estimate,
                         viewState,
                       ),
-                  ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-            _toolbar(
-              context,
-              schedule: schedule,
-              hasProject: selectedProject != null &&
-                  selectedProject.id != inboxProjectId,
-              projectLabel: projectLabel,
-              priority: priority,
-              estimate: estimate,
-            ),
           ],
         );
+      },
+    );
   }
 
   ProjectItem? _selectedProject(
@@ -273,7 +338,11 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     String? statusId,
   ) {
     final name = project?.displayName(context.l10n) ?? context.l10n.navInbox;
-    if (snapshot == null || statusId == null) return name;
+    if (snapshot == null ||
+        statusId == null ||
+        statusId.startsWith(projectKanbanUnassignedStatusPrefix)) {
+      return name;
+    }
     for (final status in snapshot.statuses) {
       if (status.id == statusId) return '$name · ${_statusName(context, status)}';
     }
@@ -292,47 +361,46 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
   Widget _chips(
     BuildContext context, {
     required TaskSchedule? schedule,
+    required DateTime now,
     required String projectLabel,
     required ProjectItem? selectedProject,
     required bool hasProjectSelection,
     required int priority,
     required int? estimate,
   }) {
+    final colors = context.appColors;
     final chips = <Widget>[
       if (schedule != null)
         _chip(
           context,
-          icon: LucideIcons.calendar,
-          label: _scheduleLabel(context, schedule),
-          tray: CompactQuickAddTray.date,
-          color: context.appColors.quickAddTokenColor(QuickAddTokenKind.date),
+          _scheduleLabel(context, schedule, now),
+          CompactQuickAddTray.date,
+          colors.success,
+          leading: const Icon(LucideIcons.calendar, size: 14),
         ),
       if (hasProjectSelection)
         _chip(
           context,
-          icon: LucideIcons.folder,
-          label: projectLabel,
-          tray: CompactQuickAddTray.project,
-          color: context.appColors.quickAddTokenColor(QuickAddTokenKind.project),
-          tooltip: projectLabel,
-          leading: selectedProject == null
-              ? null
-              : Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: projectColorValue(effectiveProjectColor(selectedProject)),
-                    shape: BoxShape.circle,
-                  ),
-                ),
+          projectLabel,
+          CompactQuickAddTray.project,
+          colors.info,
+          leading: Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: selectedProject == null
+                  ? colors.info
+                  : projectColorValue(effectiveProjectColor(selectedProject)),
+              shape: BoxShape.circle,
+            ),
+          ),
         ),
       if (priority < 4)
         _chip(
           context,
-          icon: LucideIcons.flag,
-          label: 'P$priority',
-          tray: CompactQuickAddTray.priority,
-          color: context.appColors.quickAddTokenColor(
+          'P$priority',
+          CompactQuickAddTray.priority,
+          colors.quickAddTokenColor(
             QuickAddTokenKind.priority,
             priority: priority,
           ),
@@ -340,56 +408,65 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
       if (estimate != null && estimate > 0)
         _chip(
           context,
-          icon: LucideIcons.timer,
-          label: context.l10n.quickAddEstimatedPomodoros(estimate),
-          tray: CompactQuickAddTray.focus,
-          color: context.appColors.quickAddTokenColor(
-            QuickAddTokenKind.focusEstimate,
-          ),
+          context.l10n.quickAddEstimatedPomodoros(estimate),
+          CompactQuickAddTray.focus,
+          colors.accent,
         ),
     ];
-    if (chips.isEmpty) return const SizedBox(height: 8);
+    if (chips.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 4),
-      child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 10),
+      child: Wrap(spacing: 6, runSpacing: 6, children: chips),
     );
   }
 
   Widget _chip(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required CompactQuickAddTray tray,
-    required Color color,
+    BuildContext context,
+    String label,
+    CompactQuickAddTray tray,
+    Color color, {
     Widget? leading,
-    String? tooltip,
   }) {
     final colors = context.appColors;
+    final foreground = colors.quickAddStyle(color).color ?? color;
     return Tooltip(
-      message: tooltip ?? label,
-      child: Semantics(
-        button: true,
-        label: label,
-        child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => _openTray(tray),
+      message: label,
+      child: InkWell(
+        key: Key('quick-add-chip-${tray.name}'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: widget.enabled ? () => _openTray(tray) : null,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 32),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
           decoration: BoxDecoration(
-            color: colors.quickAddBackground(color),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: colors.quickAddBorder(color)),
+            color: tray == CompactQuickAddTray.focus
+                ? colors.accentTint
+                : colors.quickAddBackground(color),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              leading ?? Icon(icon, size: 15, color: color),
-              const SizedBox(width: 6),
-              Text(label, style: Theme.of(context).textTheme.labelMedium),
+              if (leading != null) ...[
+                IconTheme.merge(
+                  data: IconThemeData(color: foreground),
+                  child: leading,
+                ),
+                const SizedBox(width: 5),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
             ],
           ),
-        ),
         ),
       ),
     );
@@ -398,44 +475,68 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
   Widget _toolbar(
     BuildContext context, {
     required TaskSchedule? schedule,
-    required bool hasProject,
     required String projectLabel,
     required int priority,
     required int? estimate,
   }) {
     final colors = context.appColors;
-    final priorityColor = colors.quickAddTokenColor(
-      QuickAddTokenKind.priority,
-      priority: priority,
-    );
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-        child: Row(
-          children: [
-            Expanded(
+    final l10n = context.l10n;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _toolButton(context, CompactQuickAddTray.date, LucideIcons.calendar,
-                      context.l10n.taskSchedule, schedule != null),
-                  _toolButton(context, CompactQuickAddTray.project, LucideIcons.folder,
-                      '${context.l10n.kanbanProjectField}: $projectLabel', hasProject),
-                  _toolButton(context, CompactQuickAddTray.priority, LucideIcons.flag,
-                      context.l10n.priority(priority), priority < 4, color: priorityColor),
-                  _toolButton(context, CompactQuickAddTray.focus, LucideIcons.timer,
-                      context.l10n.quickAddFocusEstimate, estimate != null),
-                  _toolButton(context, CompactQuickAddTray.comment, LucideIcons.messageSquare,
-                      context.l10n.taskComment,
-                      widget.commentExpanded || widget.commentHasContent),
+                  _toolButton(
+                    context,
+                    CompactQuickAddTray.date,
+                    LucideIcons.calendar,
+                    l10n.taskSchedule,
+                    dot: schedule != null,
+                  ),
+                  _toolButton(
+                    context,
+                    CompactQuickAddTray.project,
+                    LucideIcons.folder,
+                    '${l10n.kanbanProjectField}: $projectLabel',
+                  ),
+                  _toolButton(
+                    context,
+                    CompactQuickAddTray.priority,
+                    LucideIcons.flag,
+                    l10n.priority(priority),
+                    color: colors.quickAddTokenColor(
+                      QuickAddTokenKind.priority,
+                      priority: priority,
+                    ),
+                  ),
+                  _toolButton(
+                    context,
+                    CompactQuickAddTray.focus,
+                    LucideIcons.timer,
+                    l10n.quickAddFocusEstimate,
+                    dot: (estimate ?? 0) > 0,
+                  ),
+                  _toolButton(
+                    context,
+                    CompactQuickAddTray.comment,
+                    LucideIcons.messageSquare,
+                    l10n.taskComment,
+                    dot: widget.commentHasContent,
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            widget.submit,
-          ],
-        ),
+          ),
+          const SizedBox(width: 6),
+          widget.submit,
+        ],
       ),
     );
   }
@@ -444,57 +545,50 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     BuildContext context,
     CompactQuickAddTray tray,
     IconData icon,
-    String label,
-    bool active, {
+    String label, {
+    bool dot = false,
     Color? color,
   }) {
     final colors = context.appColors;
-    final foreground = color ?? colors.primaryText;
+    final comment = tray == CompactQuickAddTray.comment;
+    final active = comment ? widget.commentExpanded : _tray == tray;
+    final glyph = Icon(
+      icon,
+      size: 21,
+      color: active ? colors.accent : color ?? colors.secondaryText,
+    );
     return Tooltip(
       message: label,
       child: Semantics(
         button: true,
         selected: active,
-        label: label,
-        child: Material(
-          color: active ? colors.quickAddBackground(foreground) : colors.surfaceTint,
-          borderRadius: BorderRadius.circular(8),
-          child: InkWell(
-            key: tray == CompactQuickAddTray.comment
-                ? const Key('quick-add-comment-toggle')
-                : Key('quick-add-compact-${tray.name}'),
-            borderRadius: BorderRadius.circular(8),
-            onTap: () {
-              if (tray == CompactQuickAddTray.comment) {
-                FocusScope.of(context).unfocus();
-                if (_tray != null) setState(() => _tray = null);
-                widget.onCommentToggle();
-              } else {
-                _openTray(tray);
-              }
-            },
-            child: SizedBox.square(
-              dimension: 44,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Icon(icon, size: 21, color: foreground),
-                  if (tray == CompactQuickAddTray.comment &&
-                      widget.commentHasContent)
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
+        child: InkWell(
+          key: comment
+              ? const Key('quick-add-comment-toggle')
+              : Key('quick-add-compact-${tray.name}'),
+          borderRadius: BorderRadius.circular(10),
+          onTap: !widget.enabled
+              ? null
+              : comment
+              ? widget.onCommentToggle
+              : () => _openTray(tray),
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: active ? colors.accentTint : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
               ),
+              child: dot
+                  ? Badge(
+                      backgroundColor: colors.accent,
+                      smallSize: 6,
+                      child: glyph,
+                    )
+                  : glyph,
             ),
           ),
         ),
@@ -513,41 +607,31 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     int? estimate,
     QuickAddDetailsState viewState,
   ) {
-    final tray = _tray!;
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.appColors.surfaceTint,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: context.appColors.border),
+    return switch (_tray!) {
+      CompactQuickAddTray.date => _dateTray(context, details, schedule),
+      CompactQuickAddTray.project => _projectTray(
+        context,
+        details,
+        selectedProject,
+        snapshot,
+        viewState.projects,
       ),
-      child: switch (tray) {
-        CompactQuickAddTray.date => _dateTray(context, details, schedule),
-        CompactQuickAddTray.project => _projectTray(
-          context,
+      CompactQuickAddTray.priority => _priorityTray(context, priority),
+      CompactQuickAddTray.focus => QuickAddFocusEstimateChip(
+        estimate: estimate,
+        manual: parsed.estimatedFocusIntervals != null,
+        workSeconds: viewState.focusPreset?.workSeconds,
+        enabled: widget.enabled,
+        touchTargets: true,
+        forceExpanded: true,
+        onChanged: (count) => _edit(
           details,
-          selectedProject,
-          snapshot,
-          viewState.projects,
+          {QuickAddTokenKind.focusEstimate},
+          count == null ? null : '${count}p',
         ),
-        CompactQuickAddTray.priority => _priorityTray(context, priority),
-        CompactQuickAddTray.focus => QuickAddFocusEstimateChip(
-          estimate: estimate,
-          manual: parsed.estimatedFocusIntervals != null,
-          workSeconds: viewState.focusPreset?.workSeconds,
-          enabled: widget.enabled,
-          touchTargets: true,
-          forceExpanded: true,
-          onChanged: (count) => _edit(
-            details,
-            {QuickAddTokenKind.focusEstimate},
-            count == null ? null : '${count}p',
-          ),
-        ),
-        CompactQuickAddTray.comment => const SizedBox.shrink(),
-      },
-    );
+      ),
+      CompactQuickAddTray.comment => const SizedBox.shrink(),
+    };
   }
 
   Widget _dateTray(
@@ -555,12 +639,23 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     QuickAddDetailsViewModel details,
     TaskSchedule? schedule,
   ) {
-    final current = schedule?.displayDate;
-    final month = _visibleMonth ??
-        DateTime((current ?? details.now()).year, (current ?? details.now()).month);
-    final first = DateTime(month.year, month.month, 1);
-    final start = first.subtract(Duration(days: first.weekday % 7));
-    final formatter = AppDateFormatter.of(context);
+    final colors = context.appColors;
+    final now = details.now().toLocal();
+    final month = _visibleMonth ?? DateTime(now.year, now.month);
+    final offset = month.weekday % 7;
+    final days = DateUtils.getDaysInMonth(month.year, month.month);
+    final locale = context.l10n.localeName;
+    final title = month.year == now.year
+        ? _zhOrEnglish(
+            context,
+            '${month.month}月',
+            DateFormat.MMM(locale).format(month),
+          )
+        : _zhOrEnglish(
+            context,
+            '${month.year}年 ${month.month}月',
+            DateFormat.yMMM(locale).format(month),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -568,181 +663,97 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
           children: [
             Expanded(
               child: Text(
-                _dateTitle(context),
-                style: Theme.of(context).textTheme.titleSmall,
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: colors.primaryText,
+                ),
               ),
             ),
-            IconButton(
-              tooltip: context.l10n.previousMonth,
-              onPressed: () => setState(
-                () => _visibleMonth = DateTime(month.year, month.month - 1),
-              ),
-              icon: const Icon(LucideIcons.chevronLeft, size: 18),
-            ),
-            Text(formatter.format(first), style: Theme.of(context).textTheme.labelMedium),
-            IconButton(
-              tooltip: context.l10n.nextMonth,
-              onPressed: () => setState(
-                () => _visibleMonth = DateTime(month.year, month.month + 1),
-              ),
-              icon: const Icon(LucideIcons.chevronRight, size: 18),
-            ),
+            _monthButton(context, month, -1),
+            const SizedBox(width: 6),
+            _monthButton(context, month, 1),
           ],
         ),
+        const SizedBox(height: 10),
         Row(
+          key: const Key('quick-add-weekdays'),
           children: [
             for (final label in _weekLabels(context))
               Expanded(
-                child: Center(
-                  child: Text(label, style: Theme.of(context).textTheme.bodySmall),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        for (var week = 0; week < 6; week++)
-          Row(
-            children: [
-              for (var day = 0; day < 7; day++)
-                Expanded(
-                  child: _calendarDay(
-                    context,
-                    start.add(Duration(days: week * 7 + day)),
-                    current,
-                    month,
-                    details,
-                    schedule,
-                  ),
-                ),
-            ],
-          ),
-        const Divider(height: 20),
-        Row(
-          children: [
-            const Icon(LucideIcons.clock, size: 18),
-            const SizedBox(width: 8),
-            Expanded(child: Text(context.l10n.quickAddChangeTime)),
-            AppDateTimePicker(
-              bottomAligned: true,
-              builder: (context, picker) => TextButton(
-                onPressed: widget.enabled
-                    ? () async {
-                        final time = await picker.pickTime(
-                          initialTime: TimeOfDay.fromDateTime(
-                            schedule?.start?.toLocal() ?? details.now(),
-                          ),
-                        );
-                        if (time == null || !mounted) return;
-                        final date = schedule?.displayDate ?? details.now();
-                        final start = DateTime(
-                          date.year,
-                          date.month,
-                          date.day,
-                          time.hour,
-                          time.minute,
-                        );
-                        _edit(
-                          details,
-                          quickAddSchedulingKinds,
-                          quickAddScheduleToken(
-                            TaskSchedule.timed(
-                              start: start,
-                              end: start.add(
-                                schedule?.duration ?? details.defaultTimedBlockDuration,
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                    : null,
                 child: Text(
-                  schedule?.isTimed == true
-                      ? TimeOfDay.fromDateTime(schedule!.start!.toLocal()).format(context)
-                      : context.l10n.allDay,
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: colors.mutedText),
                 ),
-              ),
-            ),
-            if (schedule?.isTimed == true)
-              IconButton(
-                tooltip: context.l10n.allDay,
-                onPressed: () => _edit(
-                  details,
-                  quickAddSchedulingKinds,
-                  quickAddScheduleToken(TaskSchedule.allDay(schedule!.displayDate)),
-                ),
-                icon: const Icon(LucideIcons.x, size: 18),
               ),
           ],
         ),
+        const SizedBox(height: 6),
+        for (var start = 1 - offset; start <= days; start += 7)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Row(
+              children: [
+                for (var day = start; day < start + 7; day++)
+                  Expanded(
+                    child: day < 1 || day > days
+                        ? const SizedBox.shrink()
+                        : _calendarDay(
+                            context,
+                            DateTime(month.year, month.month, day),
+                            now,
+                            details,
+                            schedule,
+                          ),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 10),
+        _timeCard(context, details, schedule),
         if (schedule != null)
-          TextButton.icon(
-            onPressed: () => _edit(details, quickAddSchedulingKinds, null),
-            icon: const Icon(LucideIcons.trash2, size: 16),
-            label: Text(_zhOrEnglish(context, '清除日期', 'Clear date')),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: colors.error),
+            onPressed: widget.enabled
+                ? () {
+                    if (!widget.controller.value.composing.isCollapsed) return;
+                    if (widget.defaultDate != null) {
+                      widget.onClearDefaultDate?.call();
+                    }
+                    _edit(details, quickAddSchedulingKinds, null);
+                  }
+                : null,
+            child: Text(context.l10n.clearDate),
           ),
       ],
     );
   }
 
-  Widget _calendarDay(
-    BuildContext context,
-    DateTime date,
-    DateTime? selected,
-    DateTime month,
-    QuickAddDetailsViewModel details,
-    TaskSchedule? schedule,
-  ) {
-    final today = DateUtils.dateOnly(details.now());
-    final isSelected = selected != null && DateUtils.isSameDay(selected, date);
-    final isToday = DateUtils.isSameDay(today, date);
-    final inMonth = date.month == month.month;
-    final color = isSelected ? context.appColors.onAccent : context.appColors.primaryText;
-    return Padding(
-      padding: const EdgeInsets.all(2),
-      child: Material(
-        color: isSelected
-            ? context.appColors.accent
-            : isToday
-            ? context.appColors.accentTint
-            : Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: widget.enabled
-              ? () {
-                  final start = schedule?.start?.toLocal();
-                  final next = start == null
-                      ? TaskSchedule.allDay(date)
-                      : TaskSchedule.timed(
-                          start: DateTime(
-                            date.year,
-                            date.month,
-                            date.day,
-                            start.hour,
-                            start.minute,
-                          ),
-                          end: DateTime(
-                            date.year,
-                            date.month,
-                            date.day,
-                            start.hour,
-                            start.minute,
-                          ).add(schedule?.duration ?? details.defaultTimedBlockDuration),
-                        );
-                  _edit(details, quickAddSchedulingKinds, quickAddScheduleToken(next));
-                }
-              : null,
-          child: SizedBox(
-            height: 36,
-            child: Center(
-              child: Text(
-                '${date.day}',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: inMonth ? color : context.appColors.secondaryText.withValues(alpha: .45),
-                  fontWeight: isToday || isSelected ? FontWeight.w700 : null,
-                ),
-              ),
-            ),
+  Widget _monthButton(BuildContext context, DateTime month, int step) {
+    final colors = context.appColors;
+    return Tooltip(
+      message: step < 0 ? context.l10n.previousMonth : context.l10n.nextMonth,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(7),
+        onTap: widget.enabled
+            ? () => setState(
+                () => _visibleMonth = DateTime(month.year, month.month + step),
+              )
+            : null,
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: colors.surface,
+            border: Border.all(color: colors.border),
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Icon(
+            step < 0 ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
+            size: 16,
+            color: colors.secondaryText,
           ),
         ),
       ),
@@ -751,14 +762,197 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
 
   List<String> _weekLabels(BuildContext context) {
     final material = MaterialLocalizations.of(context);
-    return [for (var day = DateTime.sunday; day <= DateTime.saturday; day++) material.narrowWeekdays[day % 7]];
+    return [for (var i = 0; i < 7; i++) material.narrowWeekdays[i]];
   }
 
-  bool _sameMonth(DateTime? first, DateTime? second) =>
-      first?.year == second?.year && first?.month == second?.month;
+  Widget _calendarDay(
+    BuildContext context,
+    DateTime date,
+    DateTime now,
+    QuickAddDetailsViewModel details,
+    TaskSchedule? schedule,
+  ) {
+    final colors = context.appColors;
+    final selected = DateUtils.isSameDay(schedule?.displayDate, date);
+    final today = DateUtils.isSameDay(now, date);
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: MaterialLocalizations.of(context).formatFullDate(date),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: widget.enabled
+            ? () => _setSchedule(
+                details,
+                date,
+                schedule?.isTimed == true ? _timeDraft : null,
+                schedule?.duration,
+              )
+            : null,
+        child: Center(
+          child: Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: selected ? colors.accentFill : Colors.transparent,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${date.day}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: today || selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? colors.onAccent
+                      : today
+                      ? colors.accent
+                      : colors.primaryText,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
-  String _dateTitle(BuildContext context) =>
-      _zhOrEnglish(context, '日期与时间', context.l10n.taskSchedule);
+  void _setSchedule(
+    QuickAddDetailsViewModel details,
+    DateTime date,
+    TimeOfDay? time,
+    Duration? duration,
+  ) {
+    final start = time == null
+        ? null
+        : DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    final schedule = start == null
+        ? TaskSchedule.allDay(date)
+        : TaskSchedule.timed(
+            start: start,
+            end: start.add(duration ?? details.defaultTimedBlockDuration),
+          );
+    _edit(details, quickAddSchedulingKinds, quickAddScheduleToken(schedule));
+  }
+
+  Widget _timeCard(
+    BuildContext context,
+    QuickAddDetailsViewModel details,
+    TaskSchedule? schedule,
+  ) {
+    final colors = context.appColors;
+    final timed = schedule?.isTimed == true;
+    final allDay = Localizations.localeOf(context).languageCode == 'en'
+        ? 'All day'
+        : context.l10n.allDay;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.border),
+      ),
+      child: InkWell(
+        key: const Key('quick-add-time-card'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: widget.enabled
+            ? () async {
+                final time = await showCompactTimeWheelDialog(
+                  context,
+                  initialTime: _timeDraft,
+                );
+                if (!mounted || time == null) return;
+                _setSchedule(
+                  details,
+                  schedule?.displayDate ?? details.now().toLocal(),
+                  time,
+                  schedule?.duration,
+                );
+              }
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(
+                LucideIcons.clock,
+                size: 18,
+                color: timed ? colors.accent : colors.secondaryText,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  compactTimeLabel(context),
+                  style: TextStyle(
+                    color: timed ? colors.accent : colors.primaryText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Flexible(
+                fit: FlexFit.loose,
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(
+                    timed ? compactTimeText(_timeDraft) : allDay,
+                    style: TextStyle(
+                      color: timed ? colors.accent : colors.secondaryText,
+                      fontSize: 14,
+                      fontWeight: timed ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+              if (schedule != null && schedule.isTimed)
+                IconButton(
+                  tooltip: allDay,
+                  constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+                  padding: EdgeInsets.zero,
+                  onPressed: widget.enabled
+                      ? () => _setSchedule(
+                          details,
+                          schedule.displayDate,
+                          null,
+                          null,
+                        )
+                      : null,
+                  icon: Icon(LucideIcons.x, size: 16, color: colors.secondaryText),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _scheduleLabel(
+    BuildContext context,
+    TaskSchedule schedule,
+    DateTime now,
+  ) {
+    final day = schedule.displayDate;
+    final today = now.toLocal();
+    final tomorrow = DateTime(today.year, today.month, today.day + 1);
+    final locale = context.l10n.localeName;
+    final date = DateUtils.isSameDay(day, today)
+        ? context.l10n.today
+        : DateUtils.isSameDay(day, tomorrow)
+        ? context.l10n.tomorrow
+        : AppDateFormatter.of(context).format(
+            day,
+            automatic: () => DateFormat(
+              _zhOrEnglish(
+                context,
+                day.year == today.year ? 'M月d日 E' : 'y年M月d日 E',
+                day.year == today.year ? 'MMM d E' : 'MMM d y E',
+              ),
+              locale,
+            ).format(day),
+          );
+    return schedule.isTimed ? '$date ${compactTimeText(_timeDraft)}' : date;
+  }
 
   Widget _projectTray(
     BuildContext context,
@@ -767,71 +961,219 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     KanbanBoardSnapshot? snapshot,
     List<ProjectItem> projects,
   ) {
-    final selectedId = selectedProject?.id;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        QuickAddProjectPicker(
-          projects: projects,
-          selectedProjectId: selectedId,
-          touchTargets: true,
-          maxHeight: math.min(280, MediaQuery.sizeOf(context).height * .35),
-          projectToken: details.projectToken,
-          onClose: () => setState(() => _tray = null),
-          onSelected: (token) {
-            _edit(details, {QuickAddTokenKind.project}, token);
-            widget.onKanbanStatusChanged(null);
-          },
-        ),
-        if (selectedProject != null &&
-            selectedProject.id != inboxProjectId &&
-            snapshot != null) ...[
-          const Divider(height: 20),
-          Text(
-            _zhOrEnglish(context, '所属分组（可选）', 'Group (optional)'),
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final status in snapshot.statuses)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: ChoiceChip(
-                      label: Text(_statusName(context, status)),
-                      selected: _statusSelected(status),
-                      onSelected: widget.enabled
-                          ? (_) {
-                              final synthetic = status.id.startsWith(
-                                projectKanbanUnassignedStatusPrefix,
-                              );
-                              widget.onKanbanStatusChanged(
-                                synthetic ? null : status.id,
-                              );
-                            }
-                          : null,
-                    ),
-                  ),
-              ],
+    final colors = context.appColors;
+    final l10n = context.l10n;
+    final matches = quickAddProjectOptions(
+      projects,
+      _search.text,
+      displayName: (project) => project.displayName(l10n),
+    );
+    void choose(ProjectItem project, String token) {
+      if (!_search.value.composing.isCollapsed ||
+          !widget.controller.value.composing.isCollapsed) {
+        return;
+      }
+      _edit(details, {QuickAddTokenKind.project}, token);
+      if (project.id != selectedProject?.id) widget.onKanbanStatusChanged(null);
+    }
+
+    OutlineInputBorder outline(Color color) => OutlineInputBorder(
+      borderSide: BorderSide(color: color),
+      borderRadius: BorderRadius.circular(9),
+    );
+    return Focus(
+      canRequestFocus: false,
+      onKeyEvent: (node, event) {
+        if (event is! KeyDownEvent || !_search.value.composing.isCollapsed) {
+          return KeyEventResult.ignored;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.escape) {
+          _openTray(CompactQuickAddTray.project);
+          return KeyEventResult.handled;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+          node.enclosingScope?.nextFocus();
+          return KeyEventResult.handled;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+          node.enclosingScope?.previousFocus();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: math.max(36, MediaQuery.textScalerOf(context).scale(13) + 12),
+            child: TextField(
+              key: const Key('quick-add-project-search'),
+              controller: _search,
+              enabled: widget.enabled,
+              style: TextStyle(fontSize: 13, color: colors.primaryText),
+              decoration: InputDecoration(
+                hintText: l10n.searchProjects,
+                isDense: true,
+                filled: true,
+                fillColor: colors.surface,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 8,
+                ),
+                enabledBorder: outline(colors.border),
+                focusedBorder: outline(colors.accent),
+              ),
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) {
+                for (final project in matches) {
+                  final token = details.projectToken(project.name);
+                  if (token != null) {
+                    choose(project, token);
+                    break;
+                  }
+                }
+              },
             ),
           ),
+          const SizedBox(height: 8),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 158),
+            child: SingleChildScrollView(
+              key: const Key('quick-add-project-list'),
+              primary: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (matches.isEmpty)
+                    Text(l10n.noProjects, style: TextStyle(color: colors.mutedText)),
+                  for (final project in matches) ...[
+                    if (project != matches.first) const SizedBox(height: 3),
+                    _projectRow(
+                      context,
+                      project,
+                      project.id == selectedProject?.id,
+                      details.projectToken(project.name),
+                      choose,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (snapshot != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _zhOrEnglish(context, '所属分组（可选）', 'Group (optional)'),
+              style: TextStyle(fontSize: 12, color: colors.secondaryText),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: [
+                for (final status in snapshot.statuses) _group(context, status),
+              ],
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 
-  bool _statusSelected(KanbanStatus status) {
-    if (status.id.startsWith(projectKanbanUnassignedStatusPrefix)) {
-      return widget.kanbanStatusId == null;
-    }
-    return widget.kanbanStatusId == status.id;
+  Widget _projectRow(
+    BuildContext context,
+    ProjectItem project,
+    bool selected,
+    String? token,
+    void Function(ProjectItem, String) choose,
+  ) {
+    final colors = context.appColors;
+    final name = project.displayName(context.l10n);
+    return Tooltip(
+      message: token == null ? context.l10n.quickAddProjectNameUnsupported : name,
+      child: Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(9),
+          onTap: widget.enabled && token != null ? () => choose(project, token) : null,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? colors.quickAddBackground(colors.info) : colors.surface,
+              border: Border.all(color: selected ? colors.info : Colors.transparent),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Row(
+              children: [
+                if (project.id == inboxProjectId)
+                  Icon(LucideIcons.inbox, size: 16, color: colors.info)
+                else
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: projectColorValue(effectiveProjectColor(project)),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: token == null ? colors.mutedText : colors.primaryText,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                if (selected) Icon(LucideIcons.check, size: 16, color: colors.info),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _group(BuildContext context, KanbanStatus status) {
+    final colors = context.appColors;
+    final id = status.id.startsWith(projectKanbanUnassignedStatusPrefix)
+        ? null
+        : status.id;
+    final selected = id == widget.kanbanStatusId || status.id == widget.kanbanStatusId;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: widget.enabled ? () => widget.onKanbanStatusChanged(id) : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? colors.accentTint : colors.surface,
+            border: Border.all(color: selected ? colors.accent : colors.border),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            _statusName(context, status),
+            style: TextStyle(
+              fontSize: 12,
+              color: selected ? colors.accent : colors.primaryText,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _priorityTray(BuildContext context, int priority) => Column(
     children: [
-      for (var value = 1; value <= 4; value++)
+      for (var value = 1; value <= 4; value++) ...[
+        if (value > 1) const SizedBox(height: 6),
         _CompactPriorityOption(
           priority: value,
           selected: priority == value,
@@ -841,6 +1183,7 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
             _edit(details, {QuickAddTokenKind.priority}, 'p$value');
           },
         ),
+      ],
     ],
   );
 
@@ -868,12 +1211,6 @@ class _QuickAddCompactPanelState extends ConsumerState<QuickAddCompactPanel> {
     }
   }
 
-  String _scheduleLabel(BuildContext context, TaskSchedule schedule) {
-    final date = AppDateFormatter.of(context).format(schedule.displayDate);
-    if (!schedule.isTimed || schedule.start == null) return date;
-    return '$date · ${TimeOfDay.fromDateTime(schedule.start!.toLocal()).format(context)}';
-  }
-
   String _zhOrEnglish(BuildContext context, String zh, String en) =>
       Localizations.localeOf(context).languageCode == 'zh' ? zh : en;
 }
@@ -898,43 +1235,61 @@ class _CompactPriorityOption extends StatelessWidget {
       QuickAddTokenKind.priority,
       priority: priority,
     );
-    final title = switch (priority) {
-      1 => context.l10n.priorityUrgent,
-      2 => context.l10n.priorityHigh,
-      3 => context.l10n.priorityNormal,
-      _ => context.l10n.priorityLow,
+    final l10n = context.l10n;
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final subtitle = switch (priority) {
+      1 => zh ? '紧急且重要' : l10n.priorityUrgent,
+      2 => zh ? '重要不紧急' : l10n.priorityHigh,
+      3 => zh ? '中等优先级' : l10n.priorityNormal,
+      _ => zh ? '无优先级' : l10n.priorityLow,
     };
     return Semantics(
       selected: selected,
+      button: true,
+      label: l10n.priority(priority),
       child: InkWell(
+        key: Key('quick-add-priority-$priority'),
         onTap: enabled ? onPressed : null,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(11),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 56),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? colors.quickAddBackground(color) : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
+            color: selected ? colors.accentTint : colors.surface,
+            border: Border.all(color: selected ? colors.accent : colors.border),
+            borderRadius: BorderRadius.circular(11),
           ),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: colors.quickAddBackground(color),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(LucideIcons.flag, color: color, size: 21),
+                child: Icon(LucideIcons.flag, color: color, size: 17),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 11),
               Expanded(
-                child: Text(
-                  'P$priority · $title',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'P$priority',
+                      style: TextStyle(
+                        color: colors.primaryText,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: TextStyle(fontSize: 12, color: colors.secondaryText),
+                    ),
+                  ],
                 ),
               ),
-              if (selected) Icon(LucideIcons.check, color: color, size: 18),
+              if (selected) Icon(LucideIcons.check, color: colors.accent, size: 18),
             ],
           ),
         ),
