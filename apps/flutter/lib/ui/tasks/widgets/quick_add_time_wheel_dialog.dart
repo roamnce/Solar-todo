@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
@@ -25,44 +27,117 @@ Future<TimeOfDay?> showCompactTimeWheelDialog(
   BuildContext context, {
   required TimeOfDay initialTime,
 }) {
-  final navigator = Navigator.of(context, rootNavigator: true);
-  final route = DialogRoute<TimeOfDay>(
-    context: context,
-    requestFocus: true,
+  final overlay = Overlay.of(context, rootOverlay: true);
+  ModalRoute<dynamic>? route;
+  if (Router.maybeOf(context) == null) {
+    route = ModalRoute.of(context);
+    if (route == null) {
+      // A manual overlay is a sibling of the page. Inspect only the top
+      // route: accepting the first candidate unconditionally prevents a pop.
+      Navigator.maybeOf(context)?.popUntil((candidate) {
+        if (candidate is ModalRoute<dynamic>) route = candidate;
+        return true;
+      });
+    }
+  }
+  final completion = Completer<TimeOfDay?>();
+  late final OverlayEntry entry;
+
+  void close(TimeOfDay? value, {bool remove = true}) {
+    if (completion.isCompleted) return;
+    completion.complete(value);
+    _activeCompactTimeWheelDialogs--;
+    if (remove) {
+      entry.remove();
+      entry.dispose();
+    }
+  }
+
+  Future<bool> handleBack() async {
+    close(null);
+    return true;
+  }
+
+  // Insert above the manually mounted Quick Add sheet and its barrier.
+  entry = OverlayEntry(
+    maintainState: true,
     builder: (context) {
-      final dialog = _TimeWheelDialog(initialTime: initialTime);
+      final dialog = Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: compactTimeLabel(context),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ModalBarrier(
+              color: Colors.black54,
+              dismissible: true,
+              onDismiss: () => close(null),
+            ),
+            CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.escape): () =>
+                    close(null),
+              },
+              child: FocusScope(
+                autofocus: true,
+                child: Padding(
+                  padding: MediaQuery.viewInsetsOf(context),
+                  // Dialog also adds view insets unless they are consumed here.
+                  child: MediaQuery.removeViewInsets(
+                    context: context,
+                    removeLeft: true,
+                    removeTop: true,
+                    removeRight: true,
+                    removeBottom: true,
+                    child: SafeArea(
+                      child: Center(
+                        child: _TimeWheelDialog(
+                          initialTime: initialTime,
+                          route: route,
+                          onClose: close,
+                          onDisposed: () => close(null, remove: false),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
       if (Router.maybeOf(context) == null) return dialog;
       return BackButtonListener(
-        onBackButtonPressed: () async {
-          if (ModalRoute.of(context)?.isCurrent != true) return false;
-          Navigator.of(context).pop();
-          return true;
-        },
+        onBackButtonPressed: handleBack,
         child: dialog,
       );
     },
   );
   _activeCompactTimeWheelDialogs++;
   try {
-    final result = navigator.push(route);
-    // Keep the route and its barrier above Quick Add's manual overlay.
-    navigator.overlay!.rearrange(
-      route.overlayEntries,
-      below: route.overlayEntries.first,
-    );
-    return result.whenComplete(() {
-      _activeCompactTimeWheelDialogs--;
-    });
+    overlay.insert(entry);
   } catch (_) {
-    _activeCompactTimeWheelDialogs--;
+    close(null, remove: false);
+    entry.dispose();
     rethrow;
   }
+  return completion.future;
 }
 
 class _TimeWheelDialog extends StatefulWidget {
-  const _TimeWheelDialog({required this.initialTime});
+  const _TimeWheelDialog({
+    required this.initialTime,
+    required this.route,
+    required this.onClose,
+    required this.onDisposed,
+  });
 
   final TimeOfDay initialTime;
+  final ModalRoute<dynamic>? route;
+  final ValueChanged<TimeOfDay?> onClose;
+  final VoidCallback onDisposed;
 
   @override
   State<_TimeWheelDialog> createState() => _TimeWheelDialogState();
@@ -78,14 +153,39 @@ class _TimeWheelDialogState extends State<_TimeWheelDialog> {
   int? _pendingMinute;
   final _input = TextEditingController();
   bool _typing = false;
+  LocalHistoryEntry? _backEntry;
+
+  @override
+  void initState() {
+    super.initState();
+    // Give Escape a focused descendant before the first pointer interaction.
+    _hourFocus.requestFocus();
+    final route = widget.route;
+    if (route == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || route.navigator == null) return;
+      _backEntry = LocalHistoryEntry(
+        onRemove: () {
+          if (_backEntry == null) return;
+          _backEntry = null;
+          widget.onClose(null);
+        },
+      );
+      route.addLocalHistoryEntry(_backEntry!);
+    });
+  }
 
   @override
   void dispose() {
+    final back = _backEntry;
+    _backEntry = null;
+    back?.remove();
     _hours.dispose();
     _minutes.dispose();
     _hourFocus.dispose();
     _minuteFocus.dispose();
     _input.dispose();
+    widget.onDisposed();
     super.dispose();
   }
 
@@ -98,6 +198,7 @@ class _TimeWheelDialogState extends State<_TimeWheelDialog> {
 
   void _toggleInput() {
     if (!_typing) {
+      FocusScope.of(context).focusedChild?.unfocus();
       final text = compactTimeText(_time);
       _input.value = TextEditingValue(
         text: text,
@@ -109,13 +210,14 @@ class _TimeWheelDialogState extends State<_TimeWheelDialog> {
       _pendingMinute = null;
       if (_hours.hasClients) _hours.jumpToItem(_time.hour);
       if (_minutes.hasClients) _minutes.jumpToItem(_time.minute);
+      _hourFocus.requestFocus();
     }
     setState(() => _typing = !_typing);
   }
 
   void _confirm() {
     final value = _value;
-    if (value != null) Navigator.of(context).pop(value);
+    if (value != null) widget.onClose(value);
   }
 
   @override
@@ -187,7 +289,7 @@ class _TimeWheelDialogState extends State<_TimeWheelDialog> {
                         style: TextButton.styleFrom(
                           foregroundColor: colors.secondaryText,
                         ),
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: () => widget.onClose(null),
                         child: Text(l10n.commonCancel),
                       ),
                       TextButton(
