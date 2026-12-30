@@ -117,6 +117,20 @@ Future<void> _open(
 Rect _sheet(WidgetTester tester) =>
     tester.getRect(find.byType(QuickAddComposer));
 
+Future<void> _tapVisibleHour(WidgetTester tester, int hour) async {
+  final wheel = find.byType(ListWheelScrollView).first;
+  final view = tester.widget<ListWheelScrollView>(wheel);
+  final controller = view.controller! as FixedExtentScrollController;
+  final bounds = tester.getRect(wheel);
+  // Tap the row inside the viewport, independent of the curved text transform.
+  final offset = view.itemExtent * (hour - controller.selectedItem);
+  final point = bounds.center + Offset(0, offset);
+  expect(bounds.contains(point), isTrue);
+  final label = hour.toString().padLeft(2, '0');
+  expect(find.descendant(of: wheel, matching: find.text(label)), findsOneWidget);
+  await tester.tapAt(point);
+}
+
 Future<void> _swipe(WidgetTester tester, Offset offset) async {
   await tester.dragFrom(
     tester.getTopLeft(find.byKey(_header)) + const Offset(24, 24),
@@ -264,9 +278,7 @@ void main() {
       'Report',
     );
     expect(
-      tester
-          .widget<QuickAddComposer>(find.byType(QuickAddComposer))
-          .defaultDate,
+      tester.widget<QuickAddDetails>(find.byType(QuickAddDetails)).defaultDate,
       isNull,
     );
   });
@@ -807,18 +819,23 @@ void main() {
       ),
     );
     await tester.enterText(find.byKey(_input), 'Prepare report');
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('quick-add-comment-toggle')));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('quick-add-comment-input')),
       'Bring originals',
     );
-    final taskFuture = repository
-        .watchTasks(const TaskQuery.all())
-        .firstWhere((tasks) => tasks.isNotEmpty);
-    await tester.tap(find.byKey(_submit));
-    final task = await tester.runAsync(() => taskFuture);
-    expect(task!.single.description, 'Bring originals');
+    await tester.pumpAndSettle();
+    final saved = await tester.runAsync(() async {
+      final task = repository
+          .watchTasks(const TaskQuery.all())
+          .firstWhere((tasks) => tasks.isNotEmpty);
+      await tester.tap(find.byKey(_submit));
+      return (await task.timeout(const Duration(seconds: 5))).single;
+    });
+    expect(saved!.description, 'Bring originals');
+    await tester.pumpAndSettle();
   });
 
   testWidgets('title edits immediately enable and disable compact Add', (
@@ -930,6 +947,7 @@ void main() {
     await tester.pumpAndSettle();
     final comment = find.byKey(_commentInput);
     await tester.enterText(comment, 'Note');
+    await tester.pumpAndSettle();
     final field = tester.widget<TextField>(comment);
     expect(field.style!.fontSize, 13);
     final controller = field.controller!;
@@ -1027,7 +1045,7 @@ void main() {
             .selectedItem;
     expect(selected(wheels.first), 12);
     expect(selected(wheels.last), 0);
-    await tester.tap(find.descendant(of: wheels.first, matching: find.text('13')));
+    await _tapVisibleHour(tester, 13);
     await tester.pumpAndSettle();
     expect(selected(wheels.first), 13);
     await tester.drag(wheels.last, const Offset(0, -80));
@@ -1074,8 +1092,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(_timeCard));
     await tester.pumpAndSettle();
-    final hour = find.byType(ListWheelScrollView).first;
-    await tester.tap(find.descendant(of: hour, matching: find.text('11')));
+    await _tapVisibleHour(tester, 11);
     await tester.pump();
     await tester.tap(find.byKey(_timeConfirm));
     await tester.pumpAndSettle();
@@ -1096,7 +1113,7 @@ void main() {
     final controller = tester.widget<ListWheelScrollView>(hour).controller!
         as FixedExtentScrollController;
     expect(controller.selectedItem, 10);
-    await tester.tap(find.descendant(of: hour, matching: find.text('12')));
+    await _tapVisibleHour(tester, 12);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 30));
     expect(controller.position.isScrollingNotifier.value, isTrue);
@@ -1453,6 +1470,7 @@ void main() {
       baseOffset: 2,
       extentOffset: 6,
     );
+    await tester.pumpAndSettle();
     final value = field.controller!.value;
     await _swipe(tester, const Offset(0, -100));
     expect(_sheet(tester).top, closeTo(0, 1));
@@ -1550,6 +1568,7 @@ void main() {
     await tester.pumpAndSettle();
     final comment = find.byKey(const Key('quick-add-comment-input'));
     await tester.enterText(comment, 'Bring originals\nSecond line\nThird line');
+    await tester.pumpAndSettle();
     final controller = tester.widget<TextField>(comment).controller;
     await _swipe(tester, const Offset(0, -100));
     expect(tester.widget<TextField>(comment).controller, same(controller));
